@@ -7,15 +7,25 @@ const CAMPUS_ALIASES = {
     matara: ['matara', 'mathara', 'matara center', 'matara centre'],
     jaffna: ['jaffna', 'northern', 'nothern', 'northern uni', 'nothern uni', 'nu group', 'nu dataset', 'jaffna center', 'jaffna centre'],
     deakin: ['deakin'],
-    curtin: ['curtin']
+    curtin: ['curtin'],
+    ljmu: ['ljmu', 'liverpool', 'liverpool john moores'],
+    bedfordshire: ['bedfordshire', 'uob', 'sliit city uni', 'city uni'],
+    global_pathways: ['global pathways', 'global pathways unit', 'queensland']
 };
 
-// Regional centers where separate Weekend vs Weekday batches generally do not exist (only Weekday / single cohorts)
+// Campuses that run both Weekday (WD) and Weekend (WE) cohorts
+const DUAL_SCHEDULE_CAMPUSES = new Set(['malabe', 'metro', 'jaffna']);
+
+// Regional centers where separate Weekend vs Weekday batches generally do not exist (Weekday / single cohorts only)
 const WEEKDAY_ONLY_REGIONAL_CENTERS = new Set(['kandy', 'matara', 'kurunegala']);
+
+// Foreign university collaborative degree tracks (do not use SLIIT's local WD/WE batch system)
+const FOREIGN_UNI_PROGRAMMES = new Set(['deakin', 'curtin', 'ljmu', 'bedfordshire', 'global_pathways']);
 
 const DEFAULT_CAMPUSES = Object.values(CAMPUS_ALIASES).flat();
 const DEFAULT_IGNORE_KEYWORDS = ['notice', 'rescheduled', 'announcement', 'general'];
 const KEYWORD_REGEX_CACHE = new Map();
+const CLEAN_TEXT_CACHE = new WeakMap();
 
 function escapeRegExp(str) {
     return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -75,6 +85,27 @@ function getMentionedCampuses(lower) {
     }
 
     return Array.from(mentioned);
+}
+
+/**
+ * Extracts campuses explicitly excluded via phrases such as:
+ * - "All centres excluding Kandy Uni"
+ * - "All campuses except Malabe"
+ * - "Other than Matara Center"
+ */
+function getExcludedCampuses(lower) {
+    if (!lower) return [];
+    const excluded = new Set();
+    const exclusionClauseRegex = /\b(?:excluding|except(?:\s+for)?|other\s+than)\s+([a-z0-9\s,&/.-]{2,60})/gi;
+    let match;
+    while ((match = exclusionClauseRegex.exec(lower)) !== null) {
+        const segment = match[1].split(/\b(?:version|v\d|only|for|and\s+will|date|time|on)\b|[|;\n\r()]/i)[0];
+        if (!segment) continue;
+        for (const campus of getMentionedCampuses(segment)) {
+            excluded.add(campus);
+        }
+    }
+    return Array.from(excluded);
 }
 
 /**
@@ -144,7 +175,7 @@ function extractBatchNumbers(lower) {
 function extractBatchSubGroups(lower) {
     if (!lower) return [];
     const pairs = [];
-    const regex = /\b(?:batch|bacth)\s*(\d{1,2})\s*(?:[,–—\-:]?\s*)?(?:group|grp)\s*(\d{1,2})\b/gi;
+    const regex = /\b(?:batch|bacth)\s*(\d{1,2})\s*(?:[,\u2013\u2014\-:]?\s*)?(?:group|grp)\s*(\d{1,2})\b/gi;
     let match;
     while ((match = regex.exec(lower)) !== null) {
         const b = parseInt(match[1], 10);
@@ -217,8 +248,9 @@ function extractAcademicGroups(lower) {
     };
 
     // Match group codes with '.', '_', or ' ' separators, optional faculty (IT/SE/DS/etc. or omitted like Y1.S2.WD.07.02 or WE.02.02),
+    // optional "group"/"grp" word (e.g. "WD Group 12.1"),
     // plus optional trailing range/conjunction (e.g. "-09", "and 14", "& 04")
-    const fullCodeRegex = /\b(?:y[1-4][\s._-]*s[1-2][\s._-]*)?(wd|we)(?:[\s._-]+(?:it|se|cs|ds|csne|ise|im|cy|bm|en|ai|is))?[\s._-]+(\d{1,4}(?:\.\d{1,2})?)(?:\s*(?:(?:\-|to)\s*(?:y[1-4][\s._-]*s[1-2][\s._-]*(?:wd|we)(?:[\s._-]+[a-z]{2,5})?[\s._-]+)?(\d{1,2})|(?:,|&|\band\b)\s*(\d{1,2}(?:\.\d{1,2})?)))?\b/gi;
+    const fullCodeRegex = /\b(?:y[1-4][\s._-]*s[1-2][\s._-]*)?(wd|we)(?:[\s._-]+(?:it|se|cs|ds|csne|ise|im|cy|bm|en|ai|is))?(?:[\s._-]+(?:group|grp))?[\s._-]+(\d{1,4}(?:\.\d{1,2})?)(?:\s*(?:(?:\-|to)\s*(?:y[1-4][\s._-]*s[1-2][\s._-]*(?:wd|we)(?:[\s._-]+[a-z]{2,5})?[\s._-]+)?(\d{1,2})|(?:,|&|\band\b)\s*(\d{1,2}(?:\.\d{1,2})?)))?\b/gi;
 
     let match;
     while ((match = fullCodeRegex.exec(cleanedLower)) !== null) {
@@ -227,11 +259,11 @@ function extractAcademicGroups(lower) {
         const rangeEndStr = match[3];
         const conjSecondStr = match[4];
 
-        // Guard against matching random prose like "we 1" unless it has leading zero, dot, 4-digits, or Y1S1/faculty context
+        // Guard against matching random prose like "we 1" unless it has leading zero, dot, 4-digits, group keyword, or Y1S1/faculty context
         const fullMatchStr = match[0];
         const hasExplicitCodeStructure = /[._]/.test(fullMatchStr) ||
             /\by[1-4]/i.test(fullMatchStr) ||
-            /\b(?:it|se|cs|ds|csne|ise|im|cy|bm|en|ai|is)\b/i.test(fullMatchStr) ||
+            /\b(?:it|se|cs|ds|csne|ise|im|cy|bm|en|ai|is|group|grp)\b/i.test(fullMatchStr) ||
             /^0\d/.test(rawGroup);
         if (!hasExplicitCodeStructure) continue;
 
@@ -342,7 +374,7 @@ function hasWeekendIndicator(text, lower) {
     return /\bweekend\b/i.test(lower) ||
         /[._-]we[._-]/i.test(lower) ||
         /\bwe[\s._-]+(?:it|se|cs|ds|csne|ise|im|cy|bm|en|batch|group|students|quiz|tute|tutorial|lecture|lab|session)\b/i.test(lower) ||
-        /\b(?:malabe|metro|kandy|matara|kurunegala|jaffna|northern)\s*[\-–—:]\s*we\b/i.test(lower);
+        /\b(?:malabe|metro|kandy|matara|kurunegala|jaffna|northern)\s*[\-\u2013\u2014:]\s*we\b/i.test(lower);
 }
 
 /**
@@ -351,9 +383,11 @@ function hasWeekendIndicator(text, lower) {
  */
 function getCleanActivityText(element) {
     if (!element) return '';
-    const htmlLen = element.innerHTML ? String(element.innerHTML.length) : '0';
-    if (element.dataset && element.dataset.sfCleanTextV2 !== undefined && element.dataset.sfTextLen === htmlLen) {
-        return element.dataset.sfCleanTextV2;
+    const childCount = element.childNodes ? element.childNodes.length : 0;
+    const rawTextLen = element.textContent ? element.textContent.length : 0;
+    const cached = CLEAN_TEXT_CACHE.get(element);
+    if (cached && cached.childCount === childCount && cached.rawTextLen === rawTextLen) {
+        return cached.text;
     }
 
     const clone = element.cloneNode(true);
@@ -370,11 +404,7 @@ function getCleanActivityText(element) {
         .replace(/\s+/g, ' ')
         .trim();
 
-    if (element.dataset) {
-        element.dataset.sfCleanTextV2 = text;
-        element.dataset.sfCleanText = text;
-        element.dataset.sfTextLen = htmlLen;
-    }
+    CLEAN_TEXT_CACHE.set(element, { childCount, rawTextLen, text });
     return text;
 }
 
@@ -447,9 +477,17 @@ function shouldBlock(text, lower, context = {}) {
     const oppositeShort = userBatchShort === 'we' ? 'wd' : 'we';
     const userGroup = parseUserGroup(window.CONFIG.groupId);
 
-    // 3. Campus resolution with full alias normalization
-    // Strip tangential remarks like "(new date as per the request of Matara Centre)" so they don't misclassify universal notices
-    const lowerForCampus = lower.replace(/\b(?:as\s+per\s+the\s+)?request\s+of\s+(?:malabe|metro|kandy|kurunegala|kurunegale|kurunagala|matara|mathara|jaffna|northern|nothern)(?:\s+(?:uni|center|centre|campus))?/gi, ' ');
+    // 3. Campus resolution with full alias normalization & exclusion handling
+    const excludedCampuses = getExcludedCampuses(lower);
+    if (excludedCampuses.includes(userCampus)) {
+        return true;
+    }
+
+    // Strip tangential remarks like "(new date as per the request of Matara Centre)" and exclusion clauses
+    // ("excluding Kandy Uni") so excluded campuses are not treated as targeted campuses
+    const lowerForCampus = lower
+        .replace(/\b(?:as\s+per\s+the\s+)?request\s+of\s+(?:malabe|metro|kandy|kurunegala|kurunegale|kurunagala|matara|mathara|jaffna|northern|nothern)(?:\s+(?:uni|center|centre|campus))?/gi, ' ')
+        .replace(/\b(?:excluding|except(?:\s+for)?|other\s+than)\s+[a-z0-9\s,&/.-]{2,45}/gi, ' ');
     const mentionedCampuses = getMentionedCampuses(lowerForCampus);
 
     // Multi-campus staff directories or general instructions listing 4+ campuses ("Lecturers of BM1014...", "Welcome to BM1030...", "Mid Quiz Instructions...")
@@ -457,6 +495,11 @@ function shouldBlock(text, lower, context = {}) {
     const mentionsAllOrOtherCampuses = isUniversalMultiCampusDirectory ||
         /\b(?:other|all)\s+(?:campuses|centers|centres|batches|unis)\b/i.test(lower) ||
         /\bcenter\s+repeats\b/i.test(lower);
+
+    // If an item says "All centres excluding Kandy Uni" and user is NOT Kandy, keep it for local campuses
+    if (excludedCampuses.length > 0 && mentionsAllOrOtherCampuses && !FOREIGN_UNI_PROGRAMMES.has(userCampus)) {
+        return false;
+    }
 
     const hasMyCampus = mentionedCampuses.includes(userCampus) || mentionsAllOrOtherCampuses;
     const hasForeignCampus = mentionedCampuses.some(c => c !== userCampus);
@@ -469,6 +512,24 @@ function shouldBlock(text, lower, context = {}) {
 
     const hasWeekdayExplicit = hasWeekdayIndicator(text, lower);
     const hasWeekendExplicit = hasWeekendIndicator(text, lower);
+
+    // Foreign university collaborative programmes (Deakin, Curtin, LJMU, Bedfordshire, Global Pathways):
+    // Do not follow SLIIT's local WD/WE batch system. Keep partner-specific & universal items; block local-only items.
+    if (FOREIGN_UNI_PROGRAMMES.has(userCampus)) {
+        if (mentionedCampuses.includes(userCampus)) {
+            return false;
+        }
+        if (hasForeignCampus && !isUniversalMultiCampusDirectory) {
+            return true;
+        }
+        if (/\ball\s+(?:the\s+)?batches\b/i.test(lower) || isUniversalMultiCampusDirectory) {
+            return false;
+        }
+        if (academicGroups.length > 0 || batchNumbers.length > 0 || hasWeekdayExplicit || hasWeekendExplicit) {
+            return true;
+        }
+        return false;
+    }
 
     // Numbered batches (Batch 1, Batch 2, Batch 3) in SLIIT represent Weekday batches
     // Note: if an item says "COMPULSORY for all the WEEKDAY students ... A separate plan will be there for weekend students",
@@ -603,59 +664,37 @@ function shouldBlock(text, lower, context = {}) {
     return false;
 }
 
+function syncFilterDisplayMode() {
+    const root = document.documentElement;
+    if (!root) return;
+    const isGhost = Boolean(window.CONFIG && window.CONFIG.ghostMode);
+    root.classList.toggle('sf-mode-ghost', isGhost);
+    root.classList.toggle('sf-mode-hide', !isGhost);
+}
+
 function applyHiding(element, shouldHide) {
     if (!element) return;
-    if (shouldHide && !window.SF_PEEK_ACTIVE) {
-        element.dataset.sfFiltered = 'true';
-        element.style.outline = '';
-        element.classList.remove('sf-peek-highlight');
-        if (window.CONFIG && window.CONFIG.ghostMode) {
-            element.style.display = '';
-            element.style.opacity = '0.25';
-            element.style.transform = 'scale(0.98)';
-            element.style.transition = 'all 0.3s ease';
-            element.style.filter = 'grayscale(100%)';
-            element.classList.add('sf-dimmed');
-        } else {
-            element.style.display = 'none';
-            element.style.opacity = '';
-            element.style.transform = '';
-            element.style.filter = '';
-            element.classList.remove('sf-dimmed');
+    if (shouldHide) {
+        if (element.dataset.sfFiltered !== 'true') {
+            element.dataset.sfFiltered = 'true';
+        }
+        if (!element.classList.contains('sf-filtered')) {
+            element.classList.add('sf-filtered');
         }
     } else {
-        if (shouldHide && window.SF_PEEK_ACTIVE) {
-            element.dataset.sfFiltered = 'peek';
-            element.style.display = '';
-            element.style.opacity = '0.65';
-            element.style.transform = 'none';
-            element.style.filter = 'none';
-            element.style.outline = '1px dashed #f7b924';
-            element.classList.remove('sf-dimmed');
-            element.classList.add('sf-peek-highlight');
-        } else {
+        if (element.dataset.sfFiltered !== undefined) {
             delete element.dataset.sfFiltered;
-            element.style.display = '';
-            element.style.opacity = '';
-            element.style.transform = '';
-            element.style.filter = '';
-            element.style.outline = '';
-            element.classList.remove('sf-dimmed', 'sf-peek-highlight');
+        }
+        if (element.classList.contains('sf-filtered')) {
+            element.classList.remove('sf-filtered');
         }
     }
 }
 
 function resetAllFilteredElements(root = document) {
-    root.querySelectorAll('[data-sf-filtered], .sf-dimmed, .sf-peek-highlight').forEach(el => {
+    root.querySelectorAll('.sf-filtered, [data-sf-filtered]').forEach(el => {
         delete el.dataset.sfFiltered;
-        if (!el.classList.contains('moveablesection')) {
-            el.style.display = '';
-        }
-        el.style.opacity = '';
-        el.style.transform = '';
-        el.style.filter = '';
-        el.style.outline = '';
-        el.classList.remove('sf-dimmed', 'sf-peek-highlight');
+        el.classList.remove('sf-filtered');
     });
 }
 
@@ -713,8 +752,8 @@ function cleanCoursePage() {
     const courseContainer = document.querySelector('.course-content') || document.querySelector('#region-main');
     if (!courseContainer) return { total: 0, hidden: 0, submissionsHidden: 0 };
 
-    // If filter is disabled or welcome setup not yet completed, ensure all elements are restored cleanly
-    if (!window.CONFIG || !window.CONFIG.enabled || !window.CONFIG.hasSeenWelcome) {
+    // If extension is temporarily paused, filter is disabled, or welcome setup not yet completed, restore all elements cleanly
+    if (window.SF_TEMPORARILY_DISABLED || !window.CONFIG || !window.CONFIG.enabled || !window.CONFIG.hasSeenWelcome) {
         resetAllFilteredElements(courseContainer);
         window.SF_LAST_STATS = { total: 0, hidden: 0, submissionsHidden: 0 };
         if (typeof window.updateFilterStatsUI === 'function') {
@@ -722,6 +761,8 @@ function cleanCoursePage() {
         }
         return window.SF_LAST_STATS;
     }
+
+    syncFilterDisplayMode();
 
     const userCampus = (window.CONFIG.campus || 'malabe').toLowerCase();
     const userBatch = (window.CONFIG.batchType || 'weekday').toLowerCase();
@@ -963,10 +1004,12 @@ function cleanCoursePage() {
         applyHiding(tile, tileHide);
     });
 
-    // Fallback for any activities not nested inside standard section containers
-    const remainingActivities = courseContainer.querySelectorAll('.activity, .subtile');
-    if (remainingActivities.length > 0) {
-        processActivityList(remainingActivities, false);
+    // Fallback only if course page has no standard section containers
+    if (sections.length === 0) {
+        const remainingActivities = courseContainer.querySelectorAll('.activity, .subtile');
+        if (remainingActivities.length > 0) {
+            processActivityList(remainingActivities, false);
+        }
     }
 
     window.SF_LAST_STATS = {
@@ -982,20 +1025,35 @@ function cleanCoursePage() {
     return window.SF_LAST_STATS;
 }
 
-window.CAMPUS_ALIASES = CAMPUS_ALIASES;
-window.containsKeyword = containsKeyword;
-window.getMentionedCampuses = getMentionedCampuses;
-window.extractBatchNumbers = extractBatchNumbers;
-window.extractBatchSubGroups = extractBatchSubGroups;
-window.extractAcademicGroups = extractAcademicGroups;
-window.parseUserGroup = parseUserGroup;
-window.hasWeekdayIndicator = hasWeekdayIndicator;
-window.hasWeekendIndicator = hasWeekendIndicator;
-window.getCleanActivityText = getCleanActivityText;
-window.isSubmissionActivity = isSubmissionActivity;
-window.isCoreLearningMaterial = isCoreLearningMaterial;
-window.isStructuralSectionDivider = isStructuralSectionDivider;
-window.shouldBlock = shouldBlock;
-window.applyHiding = applyHiding;
-window.cleanCoursePage = cleanCoursePage;
-window.resetAllFilteredElements = resetAllFilteredElements;
+const exportedCore = {
+    CAMPUS_ALIASES,
+    DUAL_SCHEDULE_CAMPUSES,
+    WEEKDAY_ONLY_REGIONAL_CENTERS,
+    FOREIGN_UNI_PROGRAMMES,
+    containsKeyword,
+    getMentionedCampuses,
+    getExcludedCampuses,
+    extractBatchNumbers,
+    extractBatchSubGroups,
+    extractAcademicGroups,
+    parseUserGroup,
+    hasWeekdayIndicator,
+    hasWeekendIndicator,
+    getCleanActivityText,
+    isSubmissionActivity,
+    isCoreLearningMaterial,
+    isStructuralSectionDivider,
+    isCourseViewPage,
+    shouldBlock,
+    syncFilterDisplayMode,
+    applyHiding,
+    cleanCoursePage,
+    resetAllFilteredElements
+};
+
+if (typeof window !== 'undefined') {
+    Object.assign(window, exportedCore);
+}
+if (typeof module !== 'undefined' && module.exports) {
+    module.exports = exportedCore;
+}

@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         SLIIT Courseweb Module Cleaner
 // @namespace    http://tampermonkey.net/
-// @version      7.3.0
+// @version      7.5.0
 // @description  A professional, context-aware module filter and dark theme for SLIIT Courseweb.
 // @author       Dulith Divisekara
 // @match        *://courseweb.sliit.lk/*
@@ -15,194 +15,92 @@
 // @grant        GM_addStyle
 // ==/UserScript==
 
+let darkReaderInitialized = false;
+let darkReaderActive = false;
+let preloadFallbackTimer = null;
+let isMutatingDOM = false;
+let isCleaning = false;
+
+function setDarkReaderSheetsDisabled(disabled) {
+    document.querySelectorAll('style.darkreader').forEach((el) => {
+        if (el.sheet) el.sheet.disabled = disabled;
+        el.disabled = disabled;
+    });
+    if (document.documentElement) {
+        if (disabled) document.documentElement.removeAttribute('data-darkreader-scheme');
+        else document.documentElement.setAttribute('data-darkreader-scheme', 'dark');
+    }
+}
+
 function applyDarkReader(isDark) {
     if (typeof DarkReader === 'undefined') return;
-    if (isDark) {
-        DarkReader.enable({
+    const nextDark = Boolean(isDark);
+    if (nextDark === darkReaderActive) return;
+    darkReaderActive = nextDark;
+
+    if (!nextDark) {
+        setDarkReaderSheetsDisabled(true);
+        return;
+    }
+    if (darkReaderInitialized) {
+        setDarkReaderSheetsDisabled(false);
+        return;
+    }
+    darkReaderInitialized = true;
+    DarkReader.enable({
             brightness: 100,
             contrast: 95,
             sepia: 0
         }, {
             css: `
-                /* Maintain SLIIT Courseweb Cleaner branding & UI */
-                #sliit-filter-btn {
-                    background-color: #f7b924 !important;
-                    color: #212529 !important;
-                    border: none !important;
-                }
-                #sliit-filter-btn:hover {
-                    background-color: #e5a919 !important;
-                }
-                #sliit-filter-btn svg {
-                    stroke: #212529 !important;
-                }
-                #sf-badge-count {
-                    background-color: #0f3b5f !important;
-                    color: #ffffff !important;
-                    border-color: #181a1b !important;
-                }
-                #sliit-filter-overlay {
-                    background: rgba(0, 0, 0, 0.28) !important;
-                }
-                #sliit-filter-overlay.sf-welcome-backdrop {
-                    background: rgba(0, 0, 0, 0.65) !important;
-                }
-                .sf-modal-container.sf-dark-theme {
-                    background-color: #1e1e1e !important;
-                    color: #f8f9fa !important;
-                    border-top-color: #f7b924 !important;
-                }
-                #sliit-filter-modal.sf-side-panel.sf-dark-theme {
-                    background-color: #1e1e1e !important;
-                    color: #f8f9fa !important;
-                    border-left-color: #f7b924 !important;
-                    border-top: none !important;
-                }
-                .sf-dark-theme h3 {
-                    color: #f8f9fa !important;
-                }
-                .sf-dark-theme .sf-welcome-header h3 {
-                    color: #f8f9fa !important;
-                }
-                .sf-dark-theme .sf-status-banner {
-                    background-color: #26292e !important;
-                    border-color: #3f444c !important;
-                    color: #e2e8f0 !important;
-                }
-                .sf-dark-theme .sf-peek-btn {
-                    background-color: #33373d !important;
-                    color: #f8fafc !important;
-                    border-color: #4b5563 !important;
-                }
-                .sf-dark-theme .sf-peek-btn.active {
-                    background-color: #f7b924 !important;
-                    color: #141517 !important;
-                    border-color: #f7b924 !important;
-                }
-                .sf-dark-theme .sf-toggle-label {
-                    color: #e9ecef !important;
-                }
-                .sf-dark-theme .sf-toggle-sub {
-                    color: #adb5bd !important;
-                }
-                .sf-dark-theme .sf-input-label {
-                    color: #ced4da !important;
-                }
-                .sf-dark-theme select, .sf-dark-theme input[type="text"] {
-                    background-color: #2b2b2b !important;
-                    color: #f8f9fa !important;
-                    border-color: #444 !important;
-                }
-                .sf-dark-theme select:focus, .sf-dark-theme input[type="text"]:focus {
-                    background-color: #333 !important;
-                    border-color: #f7b924 !important;
-                }
-                .sf-dark-theme .sliit-btn-save {
-                    background-color: #f7b924 !important;
-                    color: #212529 !important;
-                }
-                .sf-dark-theme .sliit-btn-save:hover {
-                    background-color: #e5a919 !important;
-                }
-                .sf-dark-theme .sliit-btn-cancel {
-                    background-color: #333 !important;
-                    color: #ced4da !important;
-                }
-                .sf-dark-theme .sliit-btn-cancel:hover {
-                    background-color: #444 !important;
-                }
-                .sf-dark-theme .sf-footer a {
-                    color: #f7b924 !important;
-                }
-                /* CourseWeb logo dark theme inversion */
-                #header-logo .logo img {
-                    filter: invert(1) !important;
-                    mix-blend-mode: screen !important;
-                }
-                /* Dark scheme for native select elements & dropdowns */
-                select, option, .dropdown-menu {
-                    color-scheme: dark !important;
-                }
-                /* High-contrast yellow highlight for notices & announcements (e.g., red text on yellow highlight) */
-                :is([data-darkreader-inline-bgcolor][style*="255, 207, 53"],
-                    [data-darkreader-inline-bgcolor][style*="ffcf35" i],
-                    [data-darkreader-inline-bgcolor][style*="255, 255, 0"],
-                    [data-darkreader-inline-bgcolor][style*="ffff00" i],
-                    [data-darkreader-inline-bgcolor][style*="yellow" i],
-                    [data-darkreader-inline-bgcolor][style*="--darkreader-background-ffcf35"],
-                    [style*="background-color: rgb(255, 207, 53)"],
-                    [style*="background-color: #ffcf35" i],
-                    [style*="background-color: rgb(255, 255, 0)"],
-                    [style*="background-color: #ffff00" i],
-                    [style*="background-color: yellow" i],
-                    [style*="background: rgb(255, 207, 53)"],
-                    [style*="background: #ffcf35" i],
-                    [style*="background: rgb(255, 255, 0)"],
-                    [style*="background: #ffff00" i]),
-                :is([style*="239, 69, 64"], [style*="ef4540" i], [style*="255, 0, 0"], [style*="red" i]) :is([style*="255, 207, 53"], [style*="ffcf35" i], [style*="255, 255, 0"], [style*="yellow" i]),
-                :is([style*="255, 207, 53"], [style*="ffcf35" i], [style*="255, 255, 0"], [style*="yellow" i]) :is([style*="239, 69, 64"], [style*="ef4540" i], [style*="255, 0, 0"], [style*="red" i]),
-                :is([style*="239, 69, 64"], [style*="ef4540" i], [style*="255, 0, 0"], [style*="red" i]):is([style*="255, 207, 53"], [style*="ffcf35" i], [style*="255, 255, 0"], [style*="yellow" i]) {
-                    background-color: #f7b924 !important;
-                    color: #141517 !important;
-                    padding: 1px 5px !important;
-                    border-radius: 3px !important;
-                    box-decoration-break: clone !important;
-                    -webkit-box-decoration-break: clone !important;
-                    text-decoration-color: #141517 !important;
-                }
-                :is([data-darkreader-inline-bgcolor][style*="255, 207, 53"],
-                    [data-darkreader-inline-bgcolor][style*="ffcf35" i],
-                    [data-darkreader-inline-bgcolor][style*="255, 255, 0"],
-                    [data-darkreader-inline-bgcolor][style*="ffff00" i],
-                    [data-darkreader-inline-bgcolor][style*="yellow" i],
-                    [data-darkreader-inline-bgcolor][style*="--darkreader-background-ffcf35"],
-                    [style*="background-color: rgb(255, 207, 53)"],
-                    [style*="background-color: #ffcf35" i],
-                    [style*="background-color: rgb(255, 255, 0)"],
-                    [style*="background-color: #ffff00" i],
-                    [style*="background-color: yellow" i],
-                    [style*="background: rgb(255, 207, 53)"],
-                    [style*="background: #ffcf35" i],
-                    [style*="background: rgb(255, 255, 0)"],
-                    [style*="background: #ffff00" i]) *,
-                :is([style*="239, 69, 64"], [style*="ef4540" i], [style*="255, 0, 0"], [style*="red" i]) :is([style*="255, 207, 53"], [style*="ffcf35" i], [style*="255, 255, 0"], [style*="yellow" i]) *,
-                :is([style*="255, 207, 53"], [style*="ffcf35" i], [style*="255, 255, 0"], [style*="yellow" i]) :is([style*="239, 69, 64"], [style*="ef4540" i], [style*="255, 0, 0"], [style*="red" i]) *,
-                :is([style*="239, 69, 64"], [style*="ef4540" i], [style*="255, 0, 0"], [style*="red" i]):is([style*="255, 207, 53"], [style*="ffcf35" i], [style*="255, 255, 0"], [style*="yellow" i]) * {
-                    color: #141517 !important;
-                    text-decoration-color: #141517 !important;
-                }
-                /* Smooth out Moodle activity icons & drawer toggles during initial DarkReader pass */
-                img.activityicon, .activityiconcontainer, .activityiconcontainer img {
-                    background-color: transparent !important;
-                }
-                .drawer-toggles .drawer-toggler .btn {
-                    background-color: #242729 !important;
-                    border-color: #383c42 !important;
-                    color: #e2e8f0 !important;
-                }
-                .activity-item, .course-section-header, .section-item {
-                    border-color: #2e3236 !important;
-                }
-                u:has([data-darkreader-inline-bgcolor][style*="255, 207, 53"]),
-                u:has([data-darkreader-inline-bgcolor][style*="ffcf35" i]),
-                u:has([data-darkreader-inline-bgcolor][style*="255, 255, 0"]),
-                u:has([style*="background-color: rgb(255, 207, 53)"]),
-                u:has([style*="background-color: #ffcf35" i]) {
-                    text-decoration-color: #141517 !important;
-                }
+                #sliit-filter-btn { background-color: #f7b924 !important; color: #212529 !important; border: none !important; }
+                #sliit-filter-btn:hover { background-color: #e5a919 !important; }
+                #sliit-filter-btn svg { stroke: #212529 !important; }
+                #sliit-filter-overlay { background: rgba(0, 0, 0, 0.28) !important; }
+                #sliit-filter-overlay.sf-welcome-backdrop { background: rgba(0, 0, 0, 0.65) !important; }
+                .sf-modal-container.sf-dark-theme { background-color: #1e1e1e !important; color: #f8f9fa !important; border-top-color: #f7b924 !important; }
+                #sliit-filter-modal.sf-side-panel.sf-dark-theme { background-color: #1e1e1e !important; color: #f8f9fa !important; border-left-color: #f7b924 !important; border-top: none !important; }
+                .sf-dark-theme h3, .sf-dark-theme .sf-welcome-header h3 { color: #f8f9fa !important; }
+                .sf-dark-theme .sf-toggle-label { color: #e9ecef !important; }
+                .sf-dark-theme .sf-toggle-sub { color: #adb5bd !important; }
+                .sf-dark-theme .sf-input-label { color: #ced4da !important; }
+                .sf-dark-theme .sf-field-hint { background-color: #26292e !important; color: #f7b924 !important; border-color: #3f444c !important; }
+                .sf-dark-theme select, .sf-dark-theme input[type="text"] { background-color: #2b2b2b !important; color: #f8f9fa !important; border-color: #444 !important; }
+                .sf-dark-theme select:focus, .sf-dark-theme input[type="text"]:focus { background-color: #333 !important; border-color: #f7b924 !important; }
+                .sf-dark-theme .sliit-btn-save { background-color: #f7b924 !important; color: #212529 !important; }
+                .sf-dark-theme .sliit-btn-save:hover { background-color: #e5a919 !important; }
+                .sf-dark-theme .sliit-btn-cancel { background-color: #333 !important; color: #ced4da !important; }
+                .sf-dark-theme .sliit-btn-cancel:hover { background-color: #444 !important; }
+                .sf-dark-theme .sf-footer a { color: #f7b924 !important; }
+                #header-logo .logo img { filter: invert(1) !important; mix-blend-mode: screen !important; }
+                select, option, .dropdown-menu { color-scheme: dark !important; }
+                :is([data-darkreader-inline-bgcolor][style*="255, 207, 53"], [data-darkreader-inline-bgcolor][style*="ffcf35" i], [data-darkreader-inline-bgcolor][style*="255, 255, 0"], [data-darkreader-inline-bgcolor][style*="ffff00" i], [data-darkreader-inline-bgcolor][style*="yellow" i], [data-darkreader-inline-bgcolor][style*="--darkreader-background-ffcf35"], [style*="background-color: rgb(255, 207, 53)"], [style*="background-color: #ffcf35" i], [style*="background-color: rgb(255, 255, 0)"], [style*="background-color: #ffff00" i], [style*="background-color: yellow" i], [style*="background: rgb(255, 207, 53)"], [style*="background: #ffcf35" i], [style*="background: rgb(255, 255, 0)"], [style*="background: #ffff00" i]) { background-color: #f7b924 !important; color: #141517 !important; padding: 1px 5px !important; border-radius: 3px !important; box-decoration-break: clone !important; -webkit-box-decoration-break: clone !important; text-decoration-color: #141517 !important; }
+                :is([data-darkreader-inline-bgcolor][style*="255, 207, 53"], [data-darkreader-inline-bgcolor][style*="ffcf35" i], [data-darkreader-inline-bgcolor][style*="255, 255, 0"], [data-darkreader-inline-bgcolor][style*="ffff00" i], [data-darkreader-inline-bgcolor][style*="yellow" i], [data-darkreader-inline-bgcolor][style*="--darkreader-background-ffcf35"], [style*="background-color: rgb(255, 207, 53)"], [style*="background-color: #ffcf35" i], [style*="background-color: rgb(255, 255, 0)"], [style*="background-color: #ffff00" i], [style*="background-color: yellow" i], [style*="background: rgb(255, 207, 53)"], [style*="background: #ffcf35" i], [style*="background: rgb(255, 255, 0)"], [style*="background: #ffff00" i]) * { color: #141517 !important; text-decoration-color: #141517 !important; }
+                .activityiconcontainer.content { background-color: #2478c4 !important; }
+                .activityiconcontainer.communication { background-color: #d94b3d !important; }
+                .activityiconcontainer.assessment { background-color: #c93b76 !important; }
+                .activityiconcontainer.collaboration { background-color: #148a66 !important; }
+                .activityiconcontainer.administration { background-color: #546e7a !important; }
+                .activityiconcontainer.interactivecontent { background-color: #d97706 !important; }
+                .activityiconcontainer img.activityicon, .activityiconcontainer .activityicon { background-color: transparent !important; filter: brightness(0) invert(1) !important; }
+                .drawer-toggles .drawer-toggler .btn { background-color: #242729 !important; border-color: #383c42 !important; color: #e2e8f0 !important; }
+                .activity-item, .course-section-header, .section-item { border-color: #2e3236 !important; }
             `,
-            ignoreImageAnalysis: ['#header-logo .logo img', 'img.activityicon', '.activityiconcontainer img', '.userpicture'],
+            ignoreImageAnalysis: ['#header-logo .logo img'],
             ignoreInlineStyle: [],
-            disableStyleSheetsProxy: false,
+            disableStyleSheetsProxy: true,
             disableCustomElementRegistryProxy: true,
-            disableProxy: false
+            disableProxy: true
         });
-    } else {
-        DarkReader.disable();
     }
 }
 
 function setAntiFlashTheme(isDark) {
+    if (preloadFallbackTimer) {
+        clearTimeout(preloadFallbackTimer);
+        preloadFallbackTimer = null;
+    }
+
     if (isDark) {
         if (document.documentElement) {
             document.documentElement.classList.add('sf-dark-mode-preload');
@@ -214,10 +112,11 @@ function setAntiFlashTheme(isDark) {
                 document.documentElement.classList.remove('sf-dark-mode-preload');
             }
         };
-        if (document.readyState === 'complete') {
+        if (document.readyState === 'interactive' || document.readyState === 'complete') {
             clearPreload();
         } else {
-            window.addEventListener('load', clearPreload, { once: true });
+            window.addEventListener('DOMContentLoaded', clearPreload, { once: true });
+            preloadFallbackTimer = setTimeout(clearPreload, 1500);
         }
     } else {
         if (document.documentElement) {
@@ -246,9 +145,8 @@ window.CONFIG = {
     customBlacklist: GM_getValue('customBlacklist', '')
 };
 window.REMOTE_RULES = null;
-window.SF_PEEK_ACTIVE = false;
+window.SF_TEMPORARILY_DISABLED = false;
 
-// Apply dark mode immediately at document-start to prevent white flash
 if (window.CONFIG.darkMode) {
     setAntiFlashTheme(true);
     applyDarkReader(true);
@@ -261,104 +159,104 @@ function createUIElement(htmlString) {
 
 window.updateFilterStatsUI = function(stats) {
     const badgeEl = document.getElementById('sf-badge-count');
-    const dotEl = document.getElementById('sf-status-dot');
-    const textEl = document.getElementById('sf-status-text');
-    const peekBtn = document.getElementById('sf-peek-btn');
+    if (!badgeEl) return;
 
     if (!window.CONFIG || !window.CONFIG.enabled || !window.CONFIG.hasSeenWelcome) {
-        if (badgeEl) badgeEl.classList.remove('visible');
-        if (dotEl) dotEl.className = 'sf-status-dot paused';
-        if (textEl) textEl.textContent = 'Module filter paused';
-        if (peekBtn) peekBtn.style.display = 'none';
+        badgeEl.classList.remove('visible');
         return;
     }
 
     const count = stats ? stats.hidden : 0;
-    if (badgeEl) {
-        if (count > 0) {
-            badgeEl.textContent = String(count);
-            badgeEl.classList.add('visible');
-        } else {
-            badgeEl.classList.remove('visible');
-        }
-    }
-
-    if (peekBtn) {
-        peekBtn.style.display = count > 0 ? 'inline-block' : 'none';
-        if (window.SF_PEEK_ACTIVE) {
-            peekBtn.classList.add('active');
-            peekBtn.textContent = 'Hide Again';
-        } else {
-            peekBtn.classList.remove('active');
-            peekBtn.textContent = 'Peek Hidden';
-        }
-    }
-
-    if (dotEl && textEl) {
-        if (window.SF_PEEK_ACTIVE && count > 0) {
-            dotEl.className = 'sf-status-dot peeking';
-            textEl.textContent = `Peeking ${count} hidden item${count === 1 ? '' : 's'}`;
-        } else {
-            dotEl.className = 'sf-status-dot';
-            textEl.textContent = `${count} item${count === 1 ? '' : 's'} filtered on page`;
-        }
+    if (count > 0) {
+        badgeEl.textContent = String(count);
+        badgeEl.classList.add('visible');
+    } else {
+        badgeEl.classList.remove('visible');
     }
 };
 
+function runCleanGuarded() {
+    if (typeof isCourseViewPage !== 'function' || !isCourseViewPage()) return;
+    if (isCleaning) return;
+    isCleaning = true;
+    requestAnimationFrame(() => {
+        isMutatingDOM = true;
+        try {
+            cleanCoursePage();
+        } finally {
+            isMutatingDOM = false;
+            isCleaning = false;
+        }
+    });
+}
+
 function injectUI() {
     if (document.getElementById('sliit-filter-btn')) return;
+    const onCoursePage = typeof isCourseViewPage === 'function' && isCourseViewPage();
     GM_addStyle(`
-        #sliit-filter-btn { position: fixed; bottom: 60px; right: 0; background-color: #f7b924; color: #212529; border: none; border-radius: 9999px 0 0 9999px; padding: 10px; font-size: 13px; font-weight: 600; cursor: pointer; box-shadow: -3px 3px 12px rgba(0,0,0,0.2); z-index: 10001; transition: right 0.3s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.2s ease; display: flex; align-items: center; justify-content: center; width: 46px; height: 46px; outline: none; }
+        #sliit-filter-btn { position: fixed; bottom: 60px; right: 0; background-color: #f7b924; color: #212529; border: none; border-radius: 9999px 0 0 9999px; padding: 10px; font-size: 13px; font-weight: 600; cursor: pointer; box-shadow: -3px 3px 12px rgba(0,0,0,0.2); z-index: 10001; transition: right 0.45s cubic-bezier(0.25, 0.8, 0.25, 1), background-color 0.2s ease; display: flex; align-items: center; justify-content: center; width: 46px; height: 46px; outline: none; }
         #sliit-filter-btn:hover { background-color: #e5a919; }
         #sliit-filter-btn.open { right: 360px; box-shadow: -4px 2px 10px rgba(0,0,0,0.15); }
         #sliit-filter-btn svg { width: 22px; height: 22px; margin: 0; padding: 0; display: block; }
-        #sf-badge-count { position: absolute; top: -6px; left: -6px; background-color: #0f3b5f; color: #ffffff; font-size: 10px; font-weight: 700; min-width: 19px; height: 19px; padding: 0 5px; border-radius: 9999px; display: none; align-items: center; justify-content: center; box-shadow: 0 2px 6px rgba(0,0,0,0.25); border: 1.5px solid #ffffff; box-sizing: border-box; line-height: 1; pointer-events: none; }
-        #sf-badge-count.visible { display: inline-flex; }
-        #sliit-filter-btn.open #sf-badge-count { display: none !important; }
-        .sf-status-banner { display: flex; align-items: center; justify-content: space-between; gap: 10px; background: #f1f5f9; border: 1px solid #cbd5e1; border-radius: 8px; padding: 10px 12px; margin-bottom: 16px; font-size: 12px; color: #1e293b; }
-        .sf-status-info { display: flex; align-items: center; gap: 8px; font-weight: 600; line-height: 1.3; }
-        .sf-status-dot { width: 8px; height: 8px; border-radius: 50%; background-color: #10b981; flex-shrink: 0; }
-        .sf-status-dot.paused { background-color: #94a3b8; }
-        .sf-status-dot.peeking { background-color: #f59e0b; }
-        .sf-peek-btn { background: #ffffff; color: #0f3b5f; border: 1px solid #cbd5e1; border-radius: 6px; padding: 5px 10px; font-size: 11px; font-weight: 600; cursor: pointer; white-space: nowrap; transition: all 0.2s ease; }
-        .sf-peek-btn:hover { background: #e2e8f0; }
-        .sf-peek-btn.active { background: #f7b924; color: #212529; border-color: #e5a919; }
-        .sf-peek-highlight { outline: 1.5px dashed #f7b924 !important; outline-offset: 2px !important; border-radius: 6px !important; }
-        .sf-modal-container { display: none; position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); background: #ffffff; padding: 24px; border-radius: 8px; border-top: 4px solid #0f3b5f; box-shadow: 0 10px 40px rgba(0,0,0,0.2); z-index: 10000; width: 340px; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; max-height: 85vh; overflow-y: auto; }
-        #sliit-filter-modal.sf-side-panel { position: fixed; top: 0; right: 0; bottom: 0; left: auto; transform: translateX(100%); background: #ffffff; padding: 24px; border-radius: 16px 0 0 16px; border-top: none; border-left: 4px solid #0f3b5f; box-shadow: -5px 0 35px rgba(0, 0, 0, 0.25); z-index: 10000; width: 360px; max-width: calc(100vw - 50px); height: 100vh; max-height: 100vh; overflow-y: auto; box-sizing: border-box; display: flex; flex-direction: column; visibility: hidden; transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1), visibility 0.3s ease; }
+        .sf-non-course-notice { display: none; margin-bottom: 14px; padding: 10px 12px; border-radius: 8px; font-size: 12px; line-height: 1.45; background: #eef4fa; color: #0f3b5f; border: 1px solid #cbd5e1; }
+        .sf-non-course-notice.visible { display: block; }
+        .sf-dark-theme .sf-non-course-notice { background: #26292e; color: #f7b924; border-color: #3f444c; }
+        .sf-course-fieldset { border: none; margin: 0; padding: 0; min-width: 0; }
+        .sf-course-fieldset:disabled { opacity: 0.48; pointer-events: none; user-select: none; }
+        .sliit-btn:disabled { opacity: 0.48; cursor: not-allowed; pointer-events: none; }
+        html.sf-vt-active::view-transition, html.sf-vt-active::view-transition-group(root), html.sf-vt-active::view-transition-image-pair(root), html.sf-vt-active::view-transition-old(root), html.sf-vt-active::view-transition-new(root) { pointer-events: none; }
+        html.sf-vt-active::view-transition-old(root), html.sf-vt-active::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+        html.sf-vt-active.sf-vt-dark::view-transition-old(root) { z-index: 1; clip-path: none !important; animation: none !important; }
+        html.sf-vt-active.sf-vt-dark::view-transition-new(root) { z-index: 2147483647; clip-path: circle(0px at var(--sf-vt-x, 90%) var(--sf-vt-y, 5%)); animation: sf-vt-ripple-expand 500ms cubic-bezier(0.4, 0, 0.2, 1) both; }
+        html.sf-vt-active:not(.sf-vt-dark)::view-transition-new(root) { z-index: 1; clip-path: none !important; animation: none !important; }
+        html.sf-vt-active:not(.sf-vt-dark)::view-transition-old(root) { z-index: 2147483647; clip-path: circle(var(--sf-vt-r, 150vmax) at var(--sf-vt-x, 90%) var(--sf-vt-y, 5%)); animation: sf-vt-ripple-contract 500ms cubic-bezier(0.4, 0, 0.2, 1) both; }
+        html.sf-mode-hide .sf-filtered { display: none !important; }
+        html.sf-mode-ghost .sf-filtered { opacity: 0.25 !important; transform: scale(0.98) !important; filter: grayscale(100%) !important; transition: opacity 0.22s ease, transform 0.22s ease, filter 0.22s ease !important; }
+        @keyframes sf-vt-ripple-expand { 0% { clip-path: circle(0px at var(--sf-vt-x, 90%) var(--sf-vt-y, 5%)); } 100% { clip-path: circle(var(--sf-vt-r, 150vmax) at var(--sf-vt-x, 90%) var(--sf-vt-y, 5%)); } }
+        @keyframes sf-vt-ripple-contract { 0% { clip-path: circle(var(--sf-vt-r, 150vmax) at var(--sf-vt-x, 90%) var(--sf-vt-y, 5%)); } 100% { clip-path: circle(0px at var(--sf-vt-x, 90%) var(--sf-vt-y, 5%)); } }
+        .sf-modal-container { display: none; position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); background: #ffffff; padding: 24px; border-radius: 10px; border-top: 4px solid #0f3b5f; box-shadow: 0 10px 40px rgba(0,0,0,0.2); z-index: 10000; width: 340px; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; max-height: 85vh; overflow-y: auto; box-sizing: border-box; }
+        #sliit-filter-modal.sf-side-panel { position: fixed; top: 0; right: 0; bottom: 0; left: auto; transform: translateX(100%); background: #ffffff; padding: 20px 22px; border-radius: 16px 0 0 16px; border-top: none; border-left: 4px solid #0f3b5f; box-shadow: -5px 0 35px rgba(0, 0, 0, 0.25); z-index: 10000; width: 360px; max-width: calc(100vw - 50px); height: 100vh; height: 100dvh; max-height: 100dvh; overflow: hidden; box-sizing: border-box; display: flex; flex-direction: column; visibility: hidden; transition: transform 0.45s cubic-bezier(0.25, 0.8, 0.25, 1), visibility 0.45s ease; }
         #sliit-filter-modal.sf-side-panel.open { transform: translateX(0); visibility: visible; }
         .sf-dark-theme#sliit-filter-modal.sf-side-panel { background: #1e1e1e !important; border-left-color: #f7b924 !important; border-top: none !important; box-shadow: -5px 0 35px rgba(0, 0, 0, 0.5) !important; }
         @media (max-width: 420px) {
             #sliit-filter-modal.sf-side-panel { width: 100vw; max-width: 100vw; border-radius: 0; border-left: none; }
             #sliit-filter-btn.open { right: calc(100vw - 46px); }
         }
-        .sf-modal-container h3 { margin-top: 0; margin-bottom: 16px; color: #0f3b5f; font-size: 18px; font-weight: 600; border-bottom: 1px solid #dee2e6; padding-bottom: 12px; display: flex; justify-content: space-between; align-items: center; }
-        .sf-toggle-container { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; padding-bottom: 10px; border-bottom: 1px dashed #dee2e6; }
+        .sf-panel-body { flex: 1 1 auto; overflow-y: auto; padding-right: 2px; min-height: 0; }
+        .sf-panel-footer-group { flex-shrink: 0; padding-top: 14px; margin-top: 12px; border-top: 1px solid #dee2e6; }
+        .sf-dark-theme .sf-panel-footer-group { border-top-color: #333; }
+        .sf-modal-container h3 { margin-top: 0; margin-bottom: 14px; color: #0f3b5f; font-size: 18px; font-weight: 600; border-bottom: 1px solid #dee2e6; padding-bottom: 12px; display: flex; justify-content: space-between; align-items: center; flex-shrink: 0; }
+        .sf-header-actions { display: flex; align-items: center; gap: 12px; margin-left: auto; }
+        .sf-icon-btn { background: none; border: none; cursor: pointer; padding: 4px; border-radius: 6px; display: flex; align-items: center; justify-content: center; color: inherit; }
+        .sf-toggle-container { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; padding-bottom: 10px; border-bottom: 1px dashed #dee2e6; }
         .sf-toggle-label { font-size: 13px; font-weight: 600; color: #212529; }
-        .sf-toggle-sub { font-size: 11px; color: #6c757d; font-weight: normal; display: block; }
+        .sf-toggle-sub { font-size: 11px; color: #6c757d; font-weight: normal; display: block; margin-top: 1px; }
         .sf-switch { position: relative; display: inline-block; width: 40px; height: 22px; flex-shrink: 0; }
         .sf-switch input { opacity: 0; width: 0; height: 0; }
-        .sf-slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: #ced4da; transition: .3s; border-radius: 22px; }
-        .sf-slider:before { position: absolute; content: ""; height: 16px; width: 16px; left: 3px; bottom: 3px; background-color: white; transition: .3s; border-radius: 50%; }
-        input:checked + .sf-slider { background-color: #0f3b5f; }
-        input:checked + .sf-slider:before { transform: translateX(18px); }
-        .sf-input-label { display: block; margin-top: 14px; font-size: 12px; font-weight: 600; color: #495057; }
-        .sf-modal-container select, .sf-modal-container input[type="text"] { width: 100%; padding: 10px 12px; margin-top: 6px; border: 1px solid #ced4da; border-radius: 6px; box-sizing: border-box; font-size: 14px; color: #495057; background-color: #f8f9fa; }
+        .sf-slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: #ced4da; transition: 0.25s; border-radius: 22px; }
+        .sf-slider:before { position: absolute; content: ""; height: 16px; width: 16px; left: 3px; bottom: 3px; background-color: white; transition: 0.25s; border-radius: 50%; }
+        .sf-switch input:checked + .sf-slider { background-color: #0f3b5f; }
+        .sf-switch input:checked + .sf-slider:before { transform: translateX(18px); }
+        .sf-input-label { display: block; margin-top: 12px; font-size: 12px; font-weight: 600; color: #495057; }
+        .sf-field-hint { display: none; margin-top: 6px; padding: 7px 10px; border-radius: 6px; font-size: 11px; line-height: 1.4; background: #eef4fa; color: #0f3b5f; border: 1px solid #cbd5e1; }
+        .sf-field-hint.visible { display: block; }
+        .sf-dark-theme .sf-field-hint { background: #26292e; color: #f7b924; border-color: #3f444c; }
+        .sf-modal-container select, .sf-modal-container input[type="text"] { width: 100%; padding: 9px 12px; margin-top: 5px; border: 1px solid #ced4da; border-radius: 6px; box-sizing: border-box; font-size: 13.5px; color: #495057; background-color: #f8f9fa; }
         .sf-modal-container select:focus, .sf-modal-container input[type="text"]:focus { outline: none; border-color: #f7b924; background-color: #fff; }
-        .sliit-modal-actions { margin-top: 22px; display: flex; justify-content: space-between; align-items: center; width: 100%; }
-        .sliit-modal-actions-right { display: flex; gap: 10px; }
-        .sliit-btn { padding: 9px 16px; border: none; border-radius: 6px; font-size: 13px; font-weight: 600; cursor: pointer; transition: all 0.2s ease; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; gap: 8px; white-space: nowrap; }
+        .sliit-modal-actions { display: flex; justify-content: space-between; align-items: center; width: 100%; gap: 8px; }
+        .sliit-modal-actions-right { display: flex; gap: 8px; }
+        .sliit-btn { padding: 8px 14px; border: none; border-radius: 6px; font-size: 13px; font-weight: 600; cursor: pointer; transition: all 0.2s ease; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; gap: 8px; white-space: nowrap; }
         .sliit-btn-save { background: #0f3b5f; color: white; }
         .sliit-btn-save:hover { background: #0a2942; }
         .sliit-btn-cancel { background: #e9ecef; color: #495057; }
         .sliit-btn-cancel:hover { background: #dde0e3; }
         .sliit-btn-github { background: #24292e; color: white; }
         .sliit-btn-github:hover { background: #1b1f23; }
-        .sliit-btn-reset { background: transparent; color: #dc3545; border: 1px solid #dc3545; padding: 8px 14px; }
-        .sliit-btn-reset:hover { background: #dc3545; color: white; }
-        #sliit-welcome-modal .sliit-modal-actions { display: flex; gap: 12px; justify-content: center; }
+        .sliit-btn-reset { background: transparent; color: #dc3545; border: 1px solid #dc3545; padding: 7px 12px; }
+        .sliit-btn-reset:hover, .sliit-btn-reset.confirming { background: #dc3545; color: white; }
+        #sliit-welcome-modal .sliit-modal-actions { display: flex; gap: 12px; justify-content: center; margin-top: 20px; }
         #sliit-welcome-modal .sliit-btn { flex: 1; padding: 10px 16px; }
-        .sf-footer { margin-top: 20px; text-align: center; font-size: 12px; color: #6c757d; }
+        .sf-footer { margin-top: 12px; text-align: center; font-size: 12px; color: #6c757d; }
         .sf-footer a { color: #0f3b5f; text-decoration: none; font-weight: 600; margin: 0 5px; }
         .sf-footer a:hover { text-decoration: underline; }
         #sliit-filter-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(15, 23, 42, 0.18); z-index: 9998; }
@@ -368,34 +266,22 @@ function injectUI() {
         .sf-welcome-header h3 { display: block; border: none; font-size: 18px; margin: 0; padding: 0; justify-content: center; color: #212529; }
         .sf-welcome-text { font-size: 13px; color: #495057; line-height: 1.5; margin-bottom: 15px; text-align: center; }
         .sf-welcome-credit { background: #f8f9fa; border: 1px solid #dee2e6; border-radius: 6px; padding: 12px; font-size: 12px; color: #495057; margin-bottom: 20px; text-align: left; line-height: 1.6; }
-        .sf-modal-container::-webkit-scrollbar { width: 8px; }
-        .sf-modal-container::-webkit-scrollbar-track { background: #f1f1f1; border-radius: 4px; }
-        .sf-modal-container::-webkit-scrollbar-thumb { background: #c1c1c1; border-radius: 4px; }
-        .sf-modal-container::-webkit-scrollbar-thumb:hover { background: #a8a8a8; }
-        .sf-advanced-details { margin-top: 15px; border: 1px solid #dee2e6; border-radius: 6px; padding: 10px; background: #f8f9fa; cursor: pointer; }
+        .sf-advanced-details { margin-top: 14px; border: 1px solid #dee2e6; border-radius: 6px; padding: 10px; background: #f8f9fa; cursor: pointer; }
         .sf-advanced-details summary { font-size: 12px; font-weight: 600; color: #0f3b5f; outline: none; }
         .sf-advanced-details div { cursor: default; }
         .sf-dark-theme { background: #1e1e1e; border-top-color: #f7b924; box-shadow: 0 10px 40px rgba(0,0,0,0.5); }
-        .sf-dark-theme h3 { color: #f8f9fa; border-bottom-color: #333; }
-        .sf-dark-theme .sf-welcome-header h3 { color: #f8f9fa; }
-        .sf-dark-theme .sf-status-banner { background: #26292e; border-color: #3f444c; color: #e2e8f0; }
-        .sf-dark-theme .sf-peek-btn { background: #33373d; color: #f8fafc; border-color: #4b5563; }
-        .sf-dark-theme .sf-peek-btn:hover { background: #3f444c; }
-        .sf-dark-theme .sf-peek-btn.active { background: #f7b924; color: #141517; border-color: #f7b924; }
+        .sf-dark-theme h3, .sf-dark-theme .sf-welcome-header h3 { color: #f8f9fa; border-bottom-color: #333; }
         .sf-dark-theme .sf-toggle-label { color: #e9ecef; }
         .sf-dark-theme .sf-toggle-sub { color: #adb5bd; }
         .sf-dark-theme .sf-toggle-container { border-bottom-color: #333; }
         .sf-dark-theme .sf-input-label { color: #ced4da; }
         .sf-dark-theme select, .sf-dark-theme input[type="text"] { background-color: #2b2b2b; color: #f8f9fa; border-color: #444; }
-        .sf-dark-theme select:focus, .sf-dark-theme input[type="text"]:focus { background-color: #333; border-color: #f7b924; }
         .sf-dark-theme .sf-slider { background-color: #495057; }
         .sf-dark-theme .sf-slider:before { background-color: #ced4da; }
-        .sf-dark-theme input:checked + .sf-slider { background-color: #f7b924; }
-        .sf-dark-theme input:checked + .sf-slider:before { background-color: #fff; }
+        .sf-dark-theme .sf-switch input:checked + .sf-slider { background-color: #f7b924; }
+        .sf-dark-theme .sf-switch input:checked + .sf-slider:before { background-color: #fff; }
         .sf-dark-theme .sliit-btn-cancel { background: #333; color: #ced4da; }
-        .sf-dark-theme .sliit-btn-cancel:hover { background: #444; }
         .sf-dark-theme .sliit-btn-save { background: #f7b924; color: #212529; }
-        .sf-dark-theme .sliit-btn-save:hover { background: #e5a919; }
         .sf-dark-theme .sf-footer { color: #adb5bd; }
         .sf-dark-theme .sf-footer a { color: #f7b924; }
         .sf-dark-theme .sf-advanced-details { background: #2b2b2b; border-color: #444; }
@@ -403,120 +289,132 @@ function injectUI() {
         .sf-dark-theme .sf-welcome-text { color: #ced4da; }
         .sf-dark-theme .sf-welcome-credit { background: #2b2b2b; border-color: #444; color: #ced4da; }
         .sf-dark-theme .sf-welcome-header svg { stroke: #f7b924; }
-        .sf-dark-theme::-webkit-scrollbar-track { background: #2b2b2b; }
-        .sf-dark-theme::-webkit-scrollbar-thumb { background: #555; }
-        .sf-dark-theme::-webkit-scrollbar-thumb:hover { background: #777; }
-        /* CourseWeb logo dark theme inversion */
         html[data-darkreader-scheme="dark"] #header-logo .logo img { filter: invert(1) !important; mix-blend-mode: screen !important; }
-        /* Anti-white-flash & instant skeleton preloader styles for seamless first-load in dark mode */
         html.sf-dark-mode-preload, html.sf-dark-mode-preload body, html[data-darkreader-scheme="dark"], html[data-darkreader-scheme="dark"] body { background-color: #181a1b !important; color-scheme: dark !important; }
-        html.sf-dark-mode-preload body { color: #e2e8f0; }
-        html.sf-dark-mode-preload .sr-only, html.sf-dark-mode-preload .accesshide, html.sf-dark-mode-preload .visually-hidden, html.sf-dark-mode-preload .d-none, html.sf-dark-mode-preload .hidden, html.sf-dark-mode-preload .drawer.not-initialized, html.sf-dark-mode-preload [data-region="loading-placeholder-content"] { display: none !important; }
-        html.sf-dark-mode-preload .activity-item, html.sf-dark-mode-preload .course-section-header, html.sf-dark-mode-preload li.section { border-color: rgba(255, 255, 255, 0.08) !important; }
-        html.sf-dark-mode-preload img.activityicon { width: 24px; height: 24px; background-color: transparent !important; }
-        html.sf-dark-mode-preload .userpicture, html.sf-dark-mode-preload .btn.drawertoggle, html.sf-dark-mode-preload .drawer-toggles .btn { border-color: rgba(255, 255, 255, 0.12) !important; }
     `);
 
-    const GEAR_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>`;
-    const CLOSE_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>`;
-
     const overlay = createUIElement(`<div id="sliit-filter-overlay"></div>`);
-    const btn = createUIElement(`<button id="sliit-filter-btn" title="Filter Configuration"><span id="sf-btn-icon" style="display:flex;align-items:center;justify-content:center;">${GEAR_SVG}</span><span id="sf-badge-count">0</span></button>`);
+    const btn = createUIElement(`
+        <button id="sliit-filter-btn" type="button" title="Filter Configuration" aria-label="Open Filter Configuration">
+            <span id="sf-btn-icon" style="display:flex;align-items:center;justify-content:center;">
+                <svg id="sf-icon-gear" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+                <svg id="sf-icon-close" style="display:none;" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+            </span>
+        </button>
+    `);
 
     const settingsModal = createUIElement(`
-        <div class="sf-modal-container sf-side-panel" id="sliit-filter-modal">
-            <h3>Filter Configuration 
-                <div style="display:flex; align-items:center; gap:12px; margin-left:auto;">
-                    <button id="sf-theme-toggle" style="background:none; border:none; cursor:pointer; padding:0; display:flex; align-items:center; color:inherit;" title="Toggle Theme">
-                        <svg id="sf-theme-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></svg>
+        <div class="sf-modal-container sf-side-panel" id="sliit-filter-modal" role="dialog" aria-modal="true" aria-label="Filter Configuration">
+            <h3>
+                <span>Filter Configuration</span>
+                <div class="sf-header-actions">
+                    <button type="button" id="sf-theme-toggle" class="sf-icon-btn" title="Toggle Dark/Light Theme" aria-label="Toggle Dark/Light Theme">
+                        <svg id="sf-theme-sun" style="display:none;" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line></svg>
+                        <svg id="sf-theme-moon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>
                     </button>
-                    <button id="sf-close-panel" style="background:none; border:none; cursor:pointer; padding:0; display:flex; align-items:center; color:inherit;" title="Close Panel">
+                    <button type="button" id="sf-close-panel" class="sf-icon-btn" title="Close Panel" aria-label="Close Panel">
                         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
                     </button>
                 </div>
             </h3>
-            <div class="sf-status-banner" id="sf-status-banner">
-                <div class="sf-status-info">
-                    <span class="sf-status-dot" id="sf-status-dot"></span>
-                    <span id="sf-status-text">0 items filtered on page</span>
+            <div class="sf-panel-body">
+                <div id="sf-non-course-notice" class="sf-non-course-notice${onCoursePage ? '' : ' visible'}">
+                    Course filters are only active inside module pages. You can still toggle Dark Mode above.
                 </div>
-                <button type="button" class="sf-peek-btn" id="sf-peek-btn" title="Temporarily reveal hidden items">Peek Hidden</button>
-            </div>
-            <div class="sf-toggle-container">
-                <span class="sf-toggle-label">Module Filter <span class="sf-toggle-sub">Enable or disable filtering logic</span></span>
-                <label class="sf-switch"><input type="checkbox" id="sf-enabled" ${window.CONFIG.enabled ? 'checked' : ''}><span class="sf-slider"></span></label>
-            </div>
-            <div class="sf-toggle-container">
-                <span class="sf-toggle-label">Ghost Mode <span class="sf-toggle-sub">Fade filtered items instead of hiding</span></span>
-                <label class="sf-switch"><input type="checkbox" id="sf-ghost" ${window.CONFIG.ghostMode ? 'checked' : ''}><span class="sf-slider"></span></label>
-            </div>
-            <div class="sf-toggle-container">
-                <span class="sf-toggle-label">Hide Submissions <span class="sf-toggle-sub">Temporarily hide assignment dropboxes</span></span>
-                <label class="sf-switch"><input type="checkbox" id="sf-hide-submissions" ${window.CONFIG.hideSubmissions ? 'checked' : ''}><span class="sf-slider"></span></label>
-            </div>
-            <label class="sf-input-label">Target Campus</label>
-            <select id="sf-campus">
-                <option value="malabe">Malabe</option>
-                <option value="metro">Metro</option>
-                <option value="kandy">Kandy</option>
-                <option value="kurunegala">Kurunegala</option>
-                <option value="matara">Matara</option>
-                <option value="jaffna">Jaffna / Northern Uni</option>
-                <option value="deakin">Deakin</option>
-                <option value="curtin">Curtin</option>
-            </select>
-            <label class="sf-input-label">Batch Classification</label>
-            <select id="sf-type">
-                <option value="weekday">Weekday (WD)</option>
-                <option value="weekend">Weekend (WE)</option>
-            </select>
-            
-            <details class="sf-advanced-details">
-                <summary>Advanced Settings</summary>
-                <div style="margin-top: 10px;">
-                    <label class="sf-input-label">Batch / Group ID (Optional)</label>
-                    <input type="text" id="sf-group" placeholder="e.g., 1, Batch 2 Group 3, or 01.02">
-                    
-                    <label class="sf-input-label">Custom Whitelist (Comma separated)</label>
-                    <input type="text" id="sf-whitelist" placeholder="e.g., Assignment, Revision">
-                    
-                    <label class="sf-input-label">Custom Blacklist (Comma separated)</label>
-                    <input type="text" id="sf-blacklist" placeholder="e.g., Old Syllabus, Makeup">
+                <fieldset id="sf-course-controls" class="sf-course-fieldset"${onCoursePage ? '' : ' disabled'}>
+                <div class="sf-toggle-container">
+                    <span class="sf-toggle-label">Module Filter <span class="sf-toggle-sub">Enable or disable filtering logic</span></span>
+                    <label class="sf-switch"><input type="checkbox" id="sf-enabled" ${window.CONFIG.enabled ? 'checked' : ''}><span class="sf-slider"></span></label>
                 </div>
-            </details>
-            
-            <div class="sliit-modal-actions">
-                <button class="sliit-btn sliit-btn-reset" id="sf-reset">Reset</button>
-                <div class="sliit-modal-actions-right">
-                    <button class="sliit-btn sliit-btn-cancel" id="sf-cancel">Cancel</button>
-                    <button class="sliit-btn sliit-btn-save" id="sf-save">Apply Setup</button>
+                <div class="sf-toggle-container">
+                    <span class="sf-toggle-label">Ghost Mode <span class="sf-toggle-sub">Fade filtered items instead of hiding</span></span>
+                    <label class="sf-switch"><input type="checkbox" id="sf-ghost" ${window.CONFIG.ghostMode ? 'checked' : ''}><span class="sf-slider"></span></label>
                 </div>
+                <div class="sf-toggle-container">
+                    <span class="sf-toggle-label">Hide Submissions <span class="sf-toggle-sub">Temporarily hide assignment dropboxes</span></span>
+                    <label class="sf-switch"><input type="checkbox" id="sf-hide-submissions" ${window.CONFIG.hideSubmissions ? 'checked' : ''}><span class="sf-slider"></span></label>
+                </div>
+
+                <label class="sf-input-label" for="sf-campus">Target Campus / Programme</label>
+                <select id="sf-campus">
+                    <optgroup label="Main &amp; Dual-Schedule Campuses (WD &amp; WE)">
+                        <option value="malabe">Malabe</option>
+                        <option value="metro">Metro (Colombo)</option>
+                        <option value="jaffna">Jaffna / Northern Uni</option>
+                    </optgroup>
+                    <optgroup label="Regional Centers (Weekday Only)">
+                        <option value="kandy">Kandy Uni</option>
+                        <option value="kurunegala">Kurunegala Center</option>
+                        <option value="matara">Matara Center</option>
+                    </optgroup>
+                    <optgroup label="Foreign University Collaborations">
+                        <option value="deakin">Deakin University</option>
+                        <option value="curtin">Curtin University</option>
+                        <option value="ljmu">Liverpool John Moores (LJMU)</option>
+                        <option value="bedfordshire">Bedfordshire / SLIIT City Uni</option>
+                        <option value="global_pathways">Global Pathways / Queensland</option>
+                    </optgroup>
+                </select>
+
+                <div id="sf-batch-group">
+                    <label class="sf-input-label" for="sf-type">Batch Classification</label>
+                    <select id="sf-type">
+                        <option value="weekday">Weekday (WD)</option>
+                        <option value="weekend">Weekend (WE)</option>
+                    </select>
+                </div>
+                <div id="sf-schedule-hint" class="sf-field-hint"></div>
+
+                <details class="sf-advanced-details">
+                    <summary>Advanced Settings</summary>
+                    <div style="margin-top: 10px;">
+                        <label class="sf-input-label" for="sf-group">Batch / Group ID (Optional)</label>
+                        <input type="text" id="sf-group" placeholder="e.g., 1, Batch 2 Group 3, or 01.02">
+
+                        <label class="sf-input-label" for="sf-whitelist">Custom Whitelist (Comma separated)</label>
+                        <input type="text" id="sf-whitelist" placeholder="e.g., Assignment, Revision">
+
+                        <label class="sf-input-label" for="sf-blacklist">Custom Blacklist (Comma separated)</label>
+                        <input type="text" id="sf-blacklist" placeholder="e.g., Old Syllabus, Makeup">
+                    </div>
+                </details>
+                </fieldset>
             </div>
-            <div class="sf-footer">
-                <a href="https://sliit-courseweb-cleaner-web.pages.dev/" target="_blank">Documentation</a> | 
-                <a href="https://t.me/dulithdivisekara" target="_blank">Contact Dev</a>
+
+            <div class="sf-panel-footer-group">
+                <div class="sliit-modal-actions">
+                    <button type="button" class="sliit-btn sliit-btn-reset" id="sf-reset"${onCoursePage ? '' : ' disabled'}>Reset</button>
+                    <div class="sliit-modal-actions-right">
+                        <button type="button" class="sliit-btn sliit-btn-cancel" id="sf-cancel">Close</button>
+                        <button type="button" class="sliit-btn sliit-btn-save" id="sf-save"${onCoursePage ? '' : ' disabled'}>Apply Setup</button>
+                    </div>
+                </div>
+                <div class="sf-footer">
+                    <a href="https://sliit-courseweb-cleaner.dulith.me/" target="_blank" rel="noopener noreferrer">Documentation</a> |
+                    <a href="https://t.me/dulithdivisekara" target="_blank" rel="noopener noreferrer">Contact Dev</a>
+                </div>
             </div>
         </div>
     `);
 
     const welcomeModal = createUIElement(`
-        <div class="sf-modal-container" id="sliit-welcome-modal">
+        <div class="sf-modal-container" id="sliit-welcome-modal" role="dialog" aria-modal="true" aria-label="Extension Initialized">
             <div class="sf-welcome-header">
                 <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon></svg>
                 <h3>Extension Initialized</h3>
             </div>
-            <p class="sf-welcome-text">The SLIIT Courseweb Module Cleaner is now active. This utility seamlessly optimizes your Moodle dashboard by filtering out unassigned contexts and centers.</p>
+            <p class="sf-welcome-text">The SLIIT Courseweb Cleaner is ready. Pick your campus or partner programme once to declutter your Moodle courses automatically.</p>
             <div class="sf-welcome-credit">
                 <strong>Release Information</strong><br>
-                Version: 7.3.0<br>
+                Version: 7.5.0<br>
                 Maintainer: Dulith Divisekara<br>
                 License: Open Source (MIT)
             </div>
             <div class="sliit-modal-actions">
-                <a href="https://github.com/dulithdivisekara/sliit-courseweb-cleaner" target="_blank" class="sliit-btn sliit-btn-github">
+                <a href="https://github.com/dulithdivisekara/sliit-courseweb-cleaner" target="_blank" rel="noopener noreferrer" class="sliit-btn sliit-btn-github">
                     <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.012 8.012 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg> View Repository
                 </a>
-                <button class="sliit-btn sliit-btn-save" id="sf-welcome-start">Configure Setup</button>
+                <button type="button" class="sliit-btn sliit-btn-save" id="sf-welcome-start">Configure Setup</button>
             </div>
         </div>
     `);
@@ -526,37 +424,116 @@ function injectUI() {
     document.body.appendChild(settingsModal);
     document.body.appendChild(welcomeModal);
 
-    const btnIcon = document.getElementById('sf-btn-icon');
-    const themeIcon = document.getElementById('sf-theme-icon');
+    const gearIcon = document.getElementById('sf-icon-gear');
+    const closeIcon = document.getElementById('sf-icon-close');
+    const sunIcon = document.getElementById('sf-theme-sun');
+    const moonIcon = document.getElementById('sf-theme-moon');
+    const campusSelect = document.getElementById('sf-campus');
+    const typeSelect = document.getElementById('sf-type');
+    const batchGroupEl = document.getElementById('sf-batch-group');
+    const scheduleHintEl = document.getElementById('sf-schedule-hint');
+
+    const updateBatchClassificationUI = (campusVal) => {
+        const campusKey = (campusVal || 'malabe').toLowerCase();
+        const isWeekdayOnly = window.WEEKDAY_ONLY_REGIONAL_CENTERS && window.WEEKDAY_ONLY_REGIONAL_CENTERS.has(campusKey);
+        const isForeign = window.FOREIGN_UNI_PROGRAMMES && window.FOREIGN_UNI_PROGRAMMES.has(campusKey);
+        const weekendOpt = typeSelect ? typeSelect.querySelector('option[value="weekend"]') : null;
+
+        if (isForeign) {
+            if (batchGroupEl) batchGroupEl.style.display = 'none';
+            if (scheduleHintEl) {
+                scheduleHintEl.textContent = 'Foreign partner programme: local Weekday/Weekend split does not apply.';
+                scheduleHintEl.classList.add('visible');
+            }
+        } else if (isWeekdayOnly) {
+            if (batchGroupEl) batchGroupEl.style.display = '';
+            if (typeSelect) typeSelect.value = 'weekday';
+            if (weekendOpt) weekendOpt.disabled = true;
+            if (scheduleHintEl) {
+                scheduleHintEl.textContent = 'This regional center runs Weekday cohorts only.';
+                scheduleHintEl.classList.add('visible');
+            }
+        } else {
+            if (batchGroupEl) batchGroupEl.style.display = '';
+            if (weekendOpt) weekendOpt.disabled = false;
+            if (scheduleHintEl) {
+                scheduleHintEl.textContent = '';
+                scheduleHintEl.classList.remove('visible');
+            }
+        }
+    };
+
     const updateThemeUI = (isDark) => {
         applyDarkReader(isDark);
         if (isDark) {
             settingsModal.classList.add('sf-dark-theme');
             welcomeModal.classList.add('sf-dark-theme');
-            themeIcon.innerHTML = '<circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>';
+            if (sunIcon) sunIcon.style.display = 'block';
+            if (moonIcon) moonIcon.style.display = 'none';
         } else {
             settingsModal.classList.remove('sf-dark-theme');
             welcomeModal.classList.remove('sf-dark-theme');
-            themeIcon.innerHTML = '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>';
+            if (sunIcon) sunIcon.style.display = 'none';
+            if (moonIcon) moonIcon.style.display = 'block';
         }
     };
     updateThemeUI(window.CONFIG.darkMode);
 
-    const toggleDarkTheme = (forcedState) => {
-        const nextState = typeof forcedState === 'boolean' ? forcedState : !window.CONFIG.darkMode;
-        window.CONFIG.darkMode = nextState;
-        setAntiFlashTheme(nextState);
-        updateThemeUI(window.CONFIG.darkMode);
-        GM_setValue('darkMode', window.CONFIG.darkMode);
+    const themeBtn = document.getElementById('sf-theme-toggle');
+    let activeUserscriptTransition = null;
+    let lastUsThemeClick = 0;
+    themeBtn.onclick = async () => {
+        const nextState = !window.CONFIG.darkMode;
+        const apply = () => {
+            window.CONFIG.darkMode = nextState;
+            setAntiFlashTheme(nextState);
+            updateThemeUI(nextState);
+            GM_setValue('darkMode', nextState);
+        };
+        const now = performance.now();
+        const isRapid = (now - lastUsThemeClick) < 420 || activeUserscriptTransition !== null;
+        lastUsThemeClick = now;
+        const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (activeUserscriptTransition) {
+            try { activeUserscriptTransition.skipTransition(); } catch (_e) {}
+            activeUserscriptTransition = null;
+        }
+        if (!document.startViewTransition || reduceMotion || isRapid) {
+            document.documentElement.classList.remove('sf-vt-active');
+            document.documentElement.classList.toggle('sf-vt-dark', nextState);
+            apply();
+            return;
+        }
+        const root = document.documentElement;
+        const rect = themeBtn.getBoundingClientRect();
+        const x = Math.round((rect.left + rect.width / 2) * 100) / 100;
+        const y = Math.round((rect.top + rect.height / 2) * 100) / 100;
+        const r = Math.ceil(Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y)));
+        root.style.setProperty('--sf-vt-x', `${x}px`);
+        root.style.setProperty('--sf-vt-y', `${y}px`);
+        root.style.setProperty('--sf-vt-r', `${r}px`);
+        root.classList.add('sf-vt-active');
+        try {
+            const transition = document.startViewTransition(() => {
+                root.classList.toggle('sf-vt-dark', nextState);
+                apply();
+            });
+            activeUserscriptTransition = transition;
+            await transition.finished;
+        } catch (_e) {
+            apply();
+        } finally {
+            root.classList.remove('sf-vt-active');
+            activeUserscriptTransition = null;
+        }
     };
 
-    document.getElementById('sf-theme-toggle').onclick = () => toggleDarkTheme();
-
-    document.getElementById('sf-campus').value = window.CONFIG.campus;
-    document.getElementById('sf-type').value = window.CONFIG.batchType;
+    campusSelect.value = window.CONFIG.campus;
+    typeSelect.value = window.CONFIG.batchType;
     document.getElementById('sf-group').value = window.CONFIG.groupId;
     document.getElementById('sf-whitelist').value = window.CONFIG.customWhitelist || '';
     document.getElementById('sf-blacklist').value = window.CONFIG.customBlacklist || '';
+    updateBatchClassificationUI(window.CONFIG.campus);
 
     const isPanelOpen = () => settingsModal.classList.contains('open');
 
@@ -565,8 +542,8 @@ function injectUI() {
         overlay.style.display = 'block';
         btn.classList.add('open');
         btn.title = 'Close Configuration';
-        if (btnIcon) btnIcon.innerHTML = CLOSE_SVG;
-        if (window.SF_LAST_STATS) window.updateFilterStatsUI(window.SF_LAST_STATS);
+        if (gearIcon) gearIcon.style.display = 'none';
+        if (closeIcon) closeIcon.style.display = 'block';
     };
 
     const closeSidePanel = () => {
@@ -576,33 +553,23 @@ function injectUI() {
         welcomeModal.style.display = 'none';
         btn.classList.remove('open');
         btn.title = 'Filter Configuration';
-        if (btnIcon) btnIcon.innerHTML = GEAR_SVG;
-        if (window.SF_LAST_STATS) window.updateFilterStatsUI(window.SF_LAST_STATS);
+        if (gearIcon) gearIcon.style.display = 'block';
+        if (closeIcon) closeIcon.style.display = 'none';
     };
 
-    const toggleSidePanel = () => {
-        if (isPanelOpen()) {
-            closeSidePanel();
-        } else {
-            openSidePanel();
-        }
-    };
-
-    btn.onclick = toggleSidePanel;
+    btn.onclick = () => (isPanelOpen() ? closeSidePanel() : openSidePanel());
     const closeBtn = document.getElementById('sf-close-panel');
     if (closeBtn) closeBtn.onclick = closeSidePanel;
     document.getElementById('sf-cancel').onclick = closeSidePanel;
     overlay.onclick = closeSidePanel;
 
-    const peekBtn = document.getElementById('sf-peek-btn');
-    if (peekBtn) {
-        peekBtn.onclick = () => {
-            window.SF_PEEK_ACTIVE = !window.SF_PEEK_ACTIVE;
-            cleanCoursePage();
-        };
-    }
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && (isPanelOpen() || welcomeModal.style.display === 'block')) {
+            closeSidePanel();
+        }
+    });
 
-    if (!window.CONFIG.hasSeenWelcome) {
+    if (onCoursePage && !window.CONFIG.hasSeenWelcome) {
         welcomeModal.style.display = 'block';
         overlay.classList.add('sf-welcome-backdrop');
         overlay.style.display = 'block';
@@ -611,20 +578,22 @@ function injectUI() {
             overlay.classList.remove('sf-welcome-backdrop');
             GM_setValue('hasSeenWelcome', true);
             welcomeModal.style.display = 'none';
-            cleanCoursePage();
+            runCleanGuarded();
             openSidePanel();
         };
     }
 
     const persistAndApplyLive = (closeAfter = false) => {
-        const newType = document.getElementById('sf-type').value;
+        const campusVal = campusSelect.value;
+        updateBatchClassificationUI(campusVal);
+        const newType = typeSelect.value;
         const newSettings = {
             hasSeenWelcome: true,
             enabled: document.getElementById('sf-enabled').checked,
             darkMode: window.CONFIG.darkMode,
             ghostMode: document.getElementById('sf-ghost').checked,
             hideSubmissions: document.getElementById('sf-hide-submissions').checked,
-            campus: document.getElementById('sf-campus').value,
+            campus: campusVal,
             batchType: newType,
             batchTypeShort: newType === 'weekend' ? 'we' : 'wd',
             groupId: document.getElementById('sf-group').value.trim(),
@@ -632,19 +601,8 @@ function injectUI() {
             customBlacklist: document.getElementById('sf-blacklist').value.trim()
         };
         window.CONFIG = { ...window.CONFIG, ...newSettings };
-        GM_setValue('enabled', newSettings.enabled);
-        GM_setValue('darkMode', newSettings.darkMode);
-        GM_setValue('ghostMode', newSettings.ghostMode);
-        GM_setValue('hideSubmissions', newSettings.hideSubmissions);
-        GM_setValue('campus', newSettings.campus);
-        GM_setValue('batchType', newSettings.batchType);
-        GM_setValue('batchTypeShort', newSettings.batchTypeShort);
-        GM_setValue('groupId', newSettings.groupId);
-        GM_setValue('customWhitelist', newSettings.customWhitelist);
-        GM_setValue('customBlacklist', newSettings.customBlacklist);
-        GM_setValue('hasSeenWelcome', true);
-
-        cleanCoursePage();
+        Object.entries(newSettings).forEach(([k, v]) => GM_setValue(k, v));
+        runCleanGuarded();
         if (closeAfter) {
             const saveBtn = document.getElementById('sf-save');
             if (saveBtn) {
@@ -653,7 +611,7 @@ function injectUI() {
                 setTimeout(() => {
                     saveBtn.textContent = orig;
                     closeSidePanel();
-                }, 350);
+                }, 300);
             } else {
                 closeSidePanel();
             }
@@ -665,60 +623,47 @@ function injectUI() {
         if (el) el.addEventListener('change', () => persistAndApplyLive(false));
     });
 
-    document.getElementById('sf-reset').onclick = () => {
-        if (confirm('Are you sure you want to reset all configurations to default?')) {
+    const resetBtn = document.getElementById('sf-reset');
+    let resetConfirmTimer = null;
+    if (resetBtn) {
+        resetBtn.onclick = () => {
+            if (!resetBtn.classList.contains('confirming')) {
+                resetBtn.classList.add('confirming');
+                resetBtn.textContent = 'Confirm?';
+                resetConfirmTimer = setTimeout(() => {
+                    resetBtn.classList.remove('confirming');
+                    resetBtn.textContent = 'Reset';
+                }, 3000);
+                return;
+            }
+            if (resetConfirmTimer) clearTimeout(resetConfirmTimer);
             setAntiFlashTheme(false);
             applyDarkReader(false);
-            GM_deleteValue('hasSeenWelcome');
-            GM_deleteValue('darkMode');
-            GM_deleteValue('enabled');
-            GM_deleteValue('ghostMode');
-            GM_deleteValue('hideSubmissions');
-            GM_deleteValue('campus');
-            GM_deleteValue('batchType');
-            GM_deleteValue('batchTypeShort');
-            GM_deleteValue('groupId');
-            GM_deleteValue('customWhitelist');
-            GM_deleteValue('customBlacklist');
+            ['hasSeenWelcome', 'darkMode', 'enabled', 'ghostMode', 'hideSubmissions', 'campus', 'batchType', 'batchTypeShort', 'groupId', 'customWhitelist', 'customBlacklist'].forEach(k => GM_deleteValue(k));
             location.reload();
-        }
-    };
+        };
+    }
 
-    document.getElementById('sf-save').onclick = () => {
-        persistAndApplyLive(true);
-    };
+    document.getElementById('sf-save').onclick = () => persistAndApplyLive(true);
 
     if (window.SF_LAST_STATS) {
         window.updateFilterStatsUI(window.SF_LAST_STATS);
     }
 }
 
-function isCourseViewPage() {
-    const path = window.location.pathname || '';
-    return path.includes('/course/view.php') || path.includes('/course/section.php');
-}
-
-let isCleaning = false;
-function runClean() {
-    if (!isCourseViewPage()) return;
-    if (isCleaning) return;
-    isCleaning = true;
-    requestAnimationFrame(() => {
-        cleanCoursePage();
-        isCleaning = false;
-    });
-}
-
 function init() {
-    // Only inject UI and run filtering on course view pages
-    // This protects homepage (/my/) and course selectors (/my/courses.php)
-    if (isCourseViewPage()) {
-        injectUI();
-        runClean();
+    injectUI();
+    if (typeof isCourseViewPage === 'function' && isCourseViewPage()) {
+        runCleanGuarded();
 
+        const target = document.querySelector('.course-content') || document.querySelector('#region-main');
+        if (!target) return;
+
+        let debounceTimer = null;
         const observer = new MutationObserver((mutations) => {
+            if (isMutatingDOM) return;
             let shouldRun = false;
-            for (let m of mutations) {
+            for (const m of mutations) {
                 if (m.target && m.target.closest && m.target.closest('#sliit-filter-modal, #sliit-welcome-modal, #sliit-filter-btn, #sliit-filter-overlay')) {
                     continue;
                 }
@@ -727,11 +672,13 @@ function init() {
                     break;
                 }
             }
-            if (shouldRun) runClean();
+            if (shouldRun) {
+                if (debounceTimer) clearTimeout(debounceTimer);
+                debounceTimer = setTimeout(() => runCleanGuarded(), 80);
+            }
         });
 
-        const courseContent = document.querySelector('.course-content') || document.body;
-        observer.observe(courseContent, { childList: true, subtree: true });
+        observer.observe(target, { childList: true, subtree: true });
     }
 }
 
@@ -749,15 +696,25 @@ const CAMPUS_ALIASES = {
     matara: ['matara', 'mathara', 'matara center', 'matara centre'],
     jaffna: ['jaffna', 'northern', 'nothern', 'northern uni', 'nothern uni', 'nu group', 'nu dataset', 'jaffna center', 'jaffna centre'],
     deakin: ['deakin'],
-    curtin: ['curtin']
+    curtin: ['curtin'],
+    ljmu: ['ljmu', 'liverpool', 'liverpool john moores'],
+    bedfordshire: ['bedfordshire', 'uob', 'sliit city uni', 'city uni'],
+    global_pathways: ['global pathways', 'global pathways unit', 'queensland']
 };
 
-// Regional centers where separate Weekend vs Weekday batches generally do not exist (only Weekday / single cohorts)
+// Campuses that run both Weekday (WD) and Weekend (WE) cohorts
+const DUAL_SCHEDULE_CAMPUSES = new Set(['malabe', 'metro', 'jaffna']);
+
+// Regional centers where separate Weekend vs Weekday batches generally do not exist (Weekday / single cohorts only)
 const WEEKDAY_ONLY_REGIONAL_CENTERS = new Set(['kandy', 'matara', 'kurunegala']);
+
+// Foreign university collaborative degree tracks (do not use SLIIT's local WD/WE batch system)
+const FOREIGN_UNI_PROGRAMMES = new Set(['deakin', 'curtin', 'ljmu', 'bedfordshire', 'global_pathways']);
 
 const DEFAULT_CAMPUSES = Object.values(CAMPUS_ALIASES).flat();
 const DEFAULT_IGNORE_KEYWORDS = ['notice', 'rescheduled', 'announcement', 'general'];
 const KEYWORD_REGEX_CACHE = new Map();
+const CLEAN_TEXT_CACHE = new WeakMap();
 
 function escapeRegExp(str) {
     return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -817,6 +774,27 @@ function getMentionedCampuses(lower) {
     }
 
     return Array.from(mentioned);
+}
+
+/**
+ * Extracts campuses explicitly excluded via phrases such as:
+ * - "All centres excluding Kandy Uni"
+ * - "All campuses except Malabe"
+ * - "Other than Matara Center"
+ */
+function getExcludedCampuses(lower) {
+    if (!lower) return [];
+    const excluded = new Set();
+    const exclusionClauseRegex = /\b(?:excluding|except(?:\s+for)?|other\s+than)\s+([a-z0-9\s,&/.-]{2,60})/gi;
+    let match;
+    while ((match = exclusionClauseRegex.exec(lower)) !== null) {
+        const segment = match[1].split(/\b(?:version|v\d|only|for|and\s+will|date|time|on)\b|[|;\n\r()]/i)[0];
+        if (!segment) continue;
+        for (const campus of getMentionedCampuses(segment)) {
+            excluded.add(campus);
+        }
+    }
+    return Array.from(excluded);
 }
 
 /**
@@ -886,7 +864,7 @@ function extractBatchNumbers(lower) {
 function extractBatchSubGroups(lower) {
     if (!lower) return [];
     const pairs = [];
-    const regex = /\b(?:batch|bacth)\s*(\d{1,2})\s*(?:[,–—\-:]?\s*)?(?:group|grp)\s*(\d{1,2})\b/gi;
+    const regex = /\b(?:batch|bacth)\s*(\d{1,2})\s*(?:[,\u2013\u2014\-:]?\s*)?(?:group|grp)\s*(\d{1,2})\b/gi;
     let match;
     while ((match = regex.exec(lower)) !== null) {
         const b = parseInt(match[1], 10);
@@ -959,8 +937,9 @@ function extractAcademicGroups(lower) {
     };
 
     // Match group codes with '.', '_', or ' ' separators, optional faculty (IT/SE/DS/etc. or omitted like Y1.S2.WD.07.02 or WE.02.02),
+    // optional "group"/"grp" word (e.g. "WD Group 12.1"),
     // plus optional trailing range/conjunction (e.g. "-09", "and 14", "& 04")
-    const fullCodeRegex = /\b(?:y[1-4][\s._-]*s[1-2][\s._-]*)?(wd|we)(?:[\s._-]+(?:it|se|cs|ds|csne|ise|im|cy|bm|en|ai|is))?[\s._-]+(\d{1,4}(?:\.\d{1,2})?)(?:\s*(?:(?:\-|to)\s*(?:y[1-4][\s._-]*s[1-2][\s._-]*(?:wd|we)(?:[\s._-]+[a-z]{2,5})?[\s._-]+)?(\d{1,2})|(?:,|&|\band\b)\s*(\d{1,2}(?:\.\d{1,2})?)))?\b/gi;
+    const fullCodeRegex = /\b(?:y[1-4][\s._-]*s[1-2][\s._-]*)?(wd|we)(?:[\s._-]+(?:it|se|cs|ds|csne|ise|im|cy|bm|en|ai|is))?(?:[\s._-]+(?:group|grp))?[\s._-]+(\d{1,4}(?:\.\d{1,2})?)(?:\s*(?:(?:\-|to)\s*(?:y[1-4][\s._-]*s[1-2][\s._-]*(?:wd|we)(?:[\s._-]+[a-z]{2,5})?[\s._-]+)?(\d{1,2})|(?:,|&|\band\b)\s*(\d{1,2}(?:\.\d{1,2})?)))?\b/gi;
 
     let match;
     while ((match = fullCodeRegex.exec(cleanedLower)) !== null) {
@@ -969,11 +948,11 @@ function extractAcademicGroups(lower) {
         const rangeEndStr = match[3];
         const conjSecondStr = match[4];
 
-        // Guard against matching random prose like "we 1" unless it has leading zero, dot, 4-digits, or Y1S1/faculty context
+        // Guard against matching random prose like "we 1" unless it has leading zero, dot, 4-digits, group keyword, or Y1S1/faculty context
         const fullMatchStr = match[0];
         const hasExplicitCodeStructure = /[._]/.test(fullMatchStr) ||
             /\by[1-4]/i.test(fullMatchStr) ||
-            /\b(?:it|se|cs|ds|csne|ise|im|cy|bm|en|ai|is)\b/i.test(fullMatchStr) ||
+            /\b(?:it|se|cs|ds|csne|ise|im|cy|bm|en|ai|is|group|grp)\b/i.test(fullMatchStr) ||
             /^0\d/.test(rawGroup);
         if (!hasExplicitCodeStructure) continue;
 
@@ -1084,7 +1063,7 @@ function hasWeekendIndicator(text, lower) {
     return /\bweekend\b/i.test(lower) ||
         /[._-]we[._-]/i.test(lower) ||
         /\bwe[\s._-]+(?:it|se|cs|ds|csne|ise|im|cy|bm|en|batch|group|students|quiz|tute|tutorial|lecture|lab|session)\b/i.test(lower) ||
-        /\b(?:malabe|metro|kandy|matara|kurunegala|jaffna|northern)\s*[\-–—:]\s*we\b/i.test(lower);
+        /\b(?:malabe|metro|kandy|matara|kurunegala|jaffna|northern)\s*[\-\u2013\u2014:]\s*we\b/i.test(lower);
 }
 
 /**
@@ -1093,9 +1072,11 @@ function hasWeekendIndicator(text, lower) {
  */
 function getCleanActivityText(element) {
     if (!element) return '';
-    const htmlLen = element.innerHTML ? String(element.innerHTML.length) : '0';
-    if (element.dataset && element.dataset.sfCleanTextV2 !== undefined && element.dataset.sfTextLen === htmlLen) {
-        return element.dataset.sfCleanTextV2;
+    const childCount = element.childNodes ? element.childNodes.length : 0;
+    const rawTextLen = element.textContent ? element.textContent.length : 0;
+    const cached = CLEAN_TEXT_CACHE.get(element);
+    if (cached && cached.childCount === childCount && cached.rawTextLen === rawTextLen) {
+        return cached.text;
     }
 
     const clone = element.cloneNode(true);
@@ -1112,11 +1093,7 @@ function getCleanActivityText(element) {
         .replace(/\s+/g, ' ')
         .trim();
 
-    if (element.dataset) {
-        element.dataset.sfCleanTextV2 = text;
-        element.dataset.sfCleanText = text;
-        element.dataset.sfTextLen = htmlLen;
-    }
+    CLEAN_TEXT_CACHE.set(element, { childCount, rawTextLen, text });
     return text;
 }
 
@@ -1189,9 +1166,17 @@ function shouldBlock(text, lower, context = {}) {
     const oppositeShort = userBatchShort === 'we' ? 'wd' : 'we';
     const userGroup = parseUserGroup(window.CONFIG.groupId);
 
-    // 3. Campus resolution with full alias normalization
-    // Strip tangential remarks like "(new date as per the request of Matara Centre)" so they don't misclassify universal notices
-    const lowerForCampus = lower.replace(/\b(?:as\s+per\s+the\s+)?request\s+of\s+(?:malabe|metro|kandy|kurunegala|kurunegale|kurunagala|matara|mathara|jaffna|northern|nothern)(?:\s+(?:uni|center|centre|campus))?/gi, ' ');
+    // 3. Campus resolution with full alias normalization & exclusion handling
+    const excludedCampuses = getExcludedCampuses(lower);
+    if (excludedCampuses.includes(userCampus)) {
+        return true;
+    }
+
+    // Strip tangential remarks like "(new date as per the request of Matara Centre)" and exclusion clauses
+    // ("excluding Kandy Uni") so excluded campuses are not treated as targeted campuses
+    const lowerForCampus = lower
+        .replace(/\b(?:as\s+per\s+the\s+)?request\s+of\s+(?:malabe|metro|kandy|kurunegala|kurunegale|kurunagala|matara|mathara|jaffna|northern|nothern)(?:\s+(?:uni|center|centre|campus))?/gi, ' ')
+        .replace(/\b(?:excluding|except(?:\s+for)?|other\s+than)\s+[a-z0-9\s,&/.-]{2,45}/gi, ' ');
     const mentionedCampuses = getMentionedCampuses(lowerForCampus);
 
     // Multi-campus staff directories or general instructions listing 4+ campuses ("Lecturers of BM1014...", "Welcome to BM1030...", "Mid Quiz Instructions...")
@@ -1199,6 +1184,11 @@ function shouldBlock(text, lower, context = {}) {
     const mentionsAllOrOtherCampuses = isUniversalMultiCampusDirectory ||
         /\b(?:other|all)\s+(?:campuses|centers|centres|batches|unis)\b/i.test(lower) ||
         /\bcenter\s+repeats\b/i.test(lower);
+
+    // If an item says "All centres excluding Kandy Uni" and user is NOT Kandy, keep it for local campuses
+    if (excludedCampuses.length > 0 && mentionsAllOrOtherCampuses && !FOREIGN_UNI_PROGRAMMES.has(userCampus)) {
+        return false;
+    }
 
     const hasMyCampus = mentionedCampuses.includes(userCampus) || mentionsAllOrOtherCampuses;
     const hasForeignCampus = mentionedCampuses.some(c => c !== userCampus);
@@ -1211,6 +1201,24 @@ function shouldBlock(text, lower, context = {}) {
 
     const hasWeekdayExplicit = hasWeekdayIndicator(text, lower);
     const hasWeekendExplicit = hasWeekendIndicator(text, lower);
+
+    // Foreign university collaborative programmes (Deakin, Curtin, LJMU, Bedfordshire, Global Pathways):
+    // Do not follow SLIIT's local WD/WE batch system. Keep partner-specific & universal items; block local-only items.
+    if (FOREIGN_UNI_PROGRAMMES.has(userCampus)) {
+        if (mentionedCampuses.includes(userCampus)) {
+            return false;
+        }
+        if (hasForeignCampus && !isUniversalMultiCampusDirectory) {
+            return true;
+        }
+        if (/\ball\s+(?:the\s+)?batches\b/i.test(lower) || isUniversalMultiCampusDirectory) {
+            return false;
+        }
+        if (academicGroups.length > 0 || batchNumbers.length > 0 || hasWeekdayExplicit || hasWeekendExplicit) {
+            return true;
+        }
+        return false;
+    }
 
     // Numbered batches (Batch 1, Batch 2, Batch 3) in SLIIT represent Weekday batches
     // Note: if an item says "COMPULSORY for all the WEEKDAY students ... A separate plan will be there for weekend students",
@@ -1345,59 +1353,37 @@ function shouldBlock(text, lower, context = {}) {
     return false;
 }
 
+function syncFilterDisplayMode() {
+    const root = document.documentElement;
+    if (!root) return;
+    const isGhost = Boolean(window.CONFIG && window.CONFIG.ghostMode);
+    root.classList.toggle('sf-mode-ghost', isGhost);
+    root.classList.toggle('sf-mode-hide', !isGhost);
+}
+
 function applyHiding(element, shouldHide) {
     if (!element) return;
-    if (shouldHide && !window.SF_PEEK_ACTIVE) {
-        element.dataset.sfFiltered = 'true';
-        element.style.outline = '';
-        element.classList.remove('sf-peek-highlight');
-        if (window.CONFIG && window.CONFIG.ghostMode) {
-            element.style.display = '';
-            element.style.opacity = '0.25';
-            element.style.transform = 'scale(0.98)';
-            element.style.transition = 'all 0.3s ease';
-            element.style.filter = 'grayscale(100%)';
-            element.classList.add('sf-dimmed');
-        } else {
-            element.style.display = 'none';
-            element.style.opacity = '';
-            element.style.transform = '';
-            element.style.filter = '';
-            element.classList.remove('sf-dimmed');
+    if (shouldHide) {
+        if (element.dataset.sfFiltered !== 'true') {
+            element.dataset.sfFiltered = 'true';
+        }
+        if (!element.classList.contains('sf-filtered')) {
+            element.classList.add('sf-filtered');
         }
     } else {
-        if (shouldHide && window.SF_PEEK_ACTIVE) {
-            element.dataset.sfFiltered = 'peek';
-            element.style.display = '';
-            element.style.opacity = '0.65';
-            element.style.transform = 'none';
-            element.style.filter = 'none';
-            element.style.outline = '1px dashed #f7b924';
-            element.classList.remove('sf-dimmed');
-            element.classList.add('sf-peek-highlight');
-        } else {
+        if (element.dataset.sfFiltered !== undefined) {
             delete element.dataset.sfFiltered;
-            element.style.display = '';
-            element.style.opacity = '';
-            element.style.transform = '';
-            element.style.filter = '';
-            element.style.outline = '';
-            element.classList.remove('sf-dimmed', 'sf-peek-highlight');
+        }
+        if (element.classList.contains('sf-filtered')) {
+            element.classList.remove('sf-filtered');
         }
     }
 }
 
 function resetAllFilteredElements(root = document) {
-    root.querySelectorAll('[data-sf-filtered], .sf-dimmed, .sf-peek-highlight').forEach(el => {
+    root.querySelectorAll('.sf-filtered, [data-sf-filtered]').forEach(el => {
         delete el.dataset.sfFiltered;
-        if (!el.classList.contains('moveablesection')) {
-            el.style.display = '';
-        }
-        el.style.opacity = '';
-        el.style.transform = '';
-        el.style.filter = '';
-        el.style.outline = '';
-        el.classList.remove('sf-dimmed', 'sf-peek-highlight');
+        el.classList.remove('sf-filtered');
     });
 }
 
@@ -1455,8 +1441,8 @@ function cleanCoursePage() {
     const courseContainer = document.querySelector('.course-content') || document.querySelector('#region-main');
     if (!courseContainer) return { total: 0, hidden: 0, submissionsHidden: 0 };
 
-    // If filter is disabled or welcome setup not yet completed, ensure all elements are restored cleanly
-    if (!window.CONFIG || !window.CONFIG.enabled || !window.CONFIG.hasSeenWelcome) {
+    // If extension is temporarily paused, filter is disabled, or welcome setup not yet completed, restore all elements cleanly
+    if (window.SF_TEMPORARILY_DISABLED || !window.CONFIG || !window.CONFIG.enabled || !window.CONFIG.hasSeenWelcome) {
         resetAllFilteredElements(courseContainer);
         window.SF_LAST_STATS = { total: 0, hidden: 0, submissionsHidden: 0 };
         if (typeof window.updateFilterStatsUI === 'function') {
@@ -1464,6 +1450,8 @@ function cleanCoursePage() {
         }
         return window.SF_LAST_STATS;
     }
+
+    syncFilterDisplayMode();
 
     const userCampus = (window.CONFIG.campus || 'malabe').toLowerCase();
     const userBatch = (window.CONFIG.batchType || 'weekday').toLowerCase();
@@ -1705,10 +1693,12 @@ function cleanCoursePage() {
         applyHiding(tile, tileHide);
     });
 
-    // Fallback for any activities not nested inside standard section containers
-    const remainingActivities = courseContainer.querySelectorAll('.activity, .subtile');
-    if (remainingActivities.length > 0) {
-        processActivityList(remainingActivities, false);
+    // Fallback only if course page has no standard section containers
+    if (sections.length === 0) {
+        const remainingActivities = courseContainer.querySelectorAll('.activity, .subtile');
+        if (remainingActivities.length > 0) {
+            processActivityList(remainingActivities, false);
+        }
     }
 
     window.SF_LAST_STATS = {
@@ -1724,20 +1714,35 @@ function cleanCoursePage() {
     return window.SF_LAST_STATS;
 }
 
-window.CAMPUS_ALIASES = CAMPUS_ALIASES;
-window.containsKeyword = containsKeyword;
-window.getMentionedCampuses = getMentionedCampuses;
-window.extractBatchNumbers = extractBatchNumbers;
-window.extractBatchSubGroups = extractBatchSubGroups;
-window.extractAcademicGroups = extractAcademicGroups;
-window.parseUserGroup = parseUserGroup;
-window.hasWeekdayIndicator = hasWeekdayIndicator;
-window.hasWeekendIndicator = hasWeekendIndicator;
-window.getCleanActivityText = getCleanActivityText;
-window.isSubmissionActivity = isSubmissionActivity;
-window.isCoreLearningMaterial = isCoreLearningMaterial;
-window.isStructuralSectionDivider = isStructuralSectionDivider;
-window.shouldBlock = shouldBlock;
-window.applyHiding = applyHiding;
-window.cleanCoursePage = cleanCoursePage;
-window.resetAllFilteredElements = resetAllFilteredElements;
+const exportedCore = {
+    CAMPUS_ALIASES,
+    DUAL_SCHEDULE_CAMPUSES,
+    WEEKDAY_ONLY_REGIONAL_CENTERS,
+    FOREIGN_UNI_PROGRAMMES,
+    containsKeyword,
+    getMentionedCampuses,
+    getExcludedCampuses,
+    extractBatchNumbers,
+    extractBatchSubGroups,
+    extractAcademicGroups,
+    parseUserGroup,
+    hasWeekdayIndicator,
+    hasWeekendIndicator,
+    getCleanActivityText,
+    isSubmissionActivity,
+    isCoreLearningMaterial,
+    isStructuralSectionDivider,
+    isCourseViewPage,
+    shouldBlock,
+    syncFilterDisplayMode,
+    applyHiding,
+    cleanCoursePage,
+    resetAllFilteredElements
+};
+
+if (typeof window !== 'undefined') {
+    Object.assign(window, exportedCore);
+}
+if (typeof module !== 'undefined' && module.exports) {
+    module.exports = exportedCore;
+}

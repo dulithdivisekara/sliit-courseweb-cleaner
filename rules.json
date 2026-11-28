@@ -1,6 +1,6 @@
 {
-  "version": 4,
-  "lastUpdated": "2026-11-05",
+  "version": 5,
+  "lastUpdated": "2026-11-28",
   "campuses": [
     "malabe",
     "kandy",
@@ -18,8 +18,23 @@
     "nu group",
     "nu dataset",
     "deakin",
-    "curtin"
+    "curtin",
+    "ljmu",
+    "liverpool",
+    "liverpool john moores",
+    "bedfordshire",
+    "uob",
+    "sliit city uni",
+    "city uni",
+    "global pathways",
+    "global pathways unit",
+    "queensland"
   ],
+  "campusSchedule": {
+    "dualSchedule": ["malabe", "metro", "jaffna"],
+    "weekdayOnly": ["kandy", "kurunegala", "matara"],
+    "foreignPartner": ["deakin", "curtin", "ljmu", "bedfordshire", "global_pathways"]
+  },
   "batchPatterns": {
     "weekday": ["wd", "weekday"],
     "weekend": ["we", "weekend"]

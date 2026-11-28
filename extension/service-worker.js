@@ -1,42 +1,103 @@
+const extApi = typeof browser !== 'undefined' ? browser : chrome;
+
 const RULES_URL = 'https://raw.githubusercontent.com/dulithdivisekara/sliit-courseweb-cleaner/main/rules.json';
+const PAUSE_KEY = 'temporarilyDisabled';
 
-chrome.runtime.onInstalled.addListener(() => {
-    // Initial fetch on install
-    fetchAndSaveRules();
-    
-    // Set up alarm to fetch rules every 24 hours
-    chrome.alarms.create('fetchRulesAlarm', { periodInMinutes: 1440 });
-});
-
-chrome.alarms.onAlarm.addListener((alarm) => {
-    if (alarm.name === 'fetchRulesAlarm') {
-        fetchAndSaveRules();
-    }
-});
-
-async function fetchAndSaveRules() {
+async function updateActionBadge(isPaused) {
     try {
-        const response = await fetch(RULES_URL);
-        
-        if (!response.ok) {
-            // Fault tolerance: If the file isn't on GitHub yet (404/403), silently fail.
-            // The extension will naturally fall back to the built-in rules in shared-core.js.
-            console.info(`[Courseweb Cleaner] Remote rules not found (HTTP ${response.status}). Using secure local fallback rules.`);
-            return;
+        if (isPaused) {
+            await extApi.action.setBadgeText({ text: 'OFF' });
+            await extApi.action.setBadgeBackgroundColor({ color: '#64748b' });
+            if (typeof extApi.action.setBadgeTextColor === 'function') {
+                await extApi.action.setBadgeTextColor({ color: '#ffffff' });
+            }
+            await extApi.action.setTitle({
+                title: 'SLIIT Courseweb Cleaner (Paused - Click to resume)'
+            });
+        } else {
+            await extApi.action.setBadgeText({ text: '' });
+            await extApi.action.setTitle({
+                title: 'SLIIT Courseweb Cleaner (Active - Click to pause)'
+            });
         }
-        
-        const rules = await response.json();
-        
-        // Save the rules to local storage
-        await chrome.storage.local.set({ remoteRules: rules });
-        console.info('[Courseweb Cleaner] Successfully synced latest community rules.', rules);
-    } catch (error) {
-        // Handle network drops (e.g., offline) gracefully without throwing red console errors
-        console.info('[Courseweb Cleaner] Offline or network error. Using secure local fallback rules.');
+    } catch (err) {
+        console.warn('[Courseweb Cleaner] Failed to update action badge:', err);
     }
 }
 
-// Acknowledge internal extension messages to prevent unhandled port warnings
-chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
-    return false;
+async function syncBadgeFromStorage() {
+    try {
+        const data = await extApi.storage.local.get({ [PAUSE_KEY]: false });
+        await updateActionBadge(Boolean(data[PAUSE_KEY]));
+    } catch (err) {
+        console.warn('[Courseweb Cleaner] Failed to read pause state:', err);
+    }
+}
+
+function isValidRemoteRules(rules) {
+    if (!rules || typeof rules !== 'object' || Array.isArray(rules)) return false;
+    if (rules.campuses !== undefined && !Array.isArray(rules.campuses)) return false;
+    if (rules.ignoreKeywords !== undefined && !Array.isArray(rules.ignoreKeywords)) return false;
+    if (rules.malabeBlockRegexes !== undefined && !Array.isArray(rules.malabeBlockRegexes)) return false;
+    return true;
+}
+
+async function fetchAndSaveRules() {
+    try {
+        const response = await fetch(RULES_URL, { cache: 'no-cache' });
+        if (!response.ok) {
+            console.info(`[Courseweb Cleaner] Remote rules unavailable (HTTP ${response.status}). Using built-in rules.`);
+            return;
+        }
+
+        const rules = await response.json();
+        if (!isValidRemoteRules(rules)) {
+            console.warn('[Courseweb Cleaner] Ignored invalid remote rules payload.');
+            return;
+        }
+
+        await extApi.storage.local.set({ remoteRules: rules });
+        console.info('[Courseweb Cleaner] Synced latest community rules.');
+    } catch (_error) {
+        console.info('[Courseweb Cleaner] Offline or network error. Using built-in rules.');
+    }
+}
+
+// 1-Click Toolbar Action: Toggle temporary disable / re-enable
+extApi.action.onClicked.addListener(async () => {
+    try {
+        const data = await extApi.storage.local.get({ [PAUSE_KEY]: false });
+        const nextPaused = !Boolean(data[PAUSE_KEY]);
+        await extApi.storage.local.set({ [PAUSE_KEY]: nextPaused });
+        await updateActionBadge(nextPaused);
+    } catch (err) {
+        console.warn('[Courseweb Cleaner] Failed to toggle pause state:', err);
+    }
+});
+
+// Keep badge synced if pause state changes from elsewhere
+extApi.storage.onChanged.addListener((changes, areaName) => {
+    if (areaName === 'local' && changes[PAUSE_KEY]) {
+        updateActionBadge(Boolean(changes[PAUSE_KEY].newValue));
+    }
+});
+
+extApi.runtime.onInstalled.addListener(() => {
+    fetchAndSaveRules();
+    syncBadgeFromStorage();
+    extApi.alarms.create('fetchRulesAlarm', { periodInMinutes: 1440 });
+});
+
+// Automatically resume when the browser starts fresh (temporary pause semantics)
+extApi.runtime.onStartup.addListener(async () => {
+    try {
+        await extApi.storage.local.set({ [PAUSE_KEY]: false });
+    } catch (_err) {}
+    await updateActionBadge(false);
+});
+
+extApi.alarms.onAlarm.addListener((alarm) => {
+    if (alarm && alarm.name === 'fetchRulesAlarm') {
+        fetchAndSaveRules();
+    }
 });
