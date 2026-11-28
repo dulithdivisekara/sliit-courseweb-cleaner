@@ -5,6 +5,31 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ---
 
+## [7.5.1] - 2026-11-28
+
+### Added
+- **Zero-Flicker Bidirectional View Transition Ripple:** Synchronized `document.startViewTransition` with DarkReader's stylesheet readiness (`waitForDarkReaderReady`) and froze page-level CSS transitions during `sf-vt-active`, eliminating post-ripple title/activity-tile reveals on Light to Dark and using symmetric `500ms cubic-bezier(0.65, 0, 0.35, 1)` easing on Dark to Light.
+- **Smooth Motion & Panel Polish:** Switched `#sliit-filter-btn` to GPU-composited `transform: translateX()`, added `opacity` overlay fades, smoothed `Ghost Mode` collapse/expand via `interpolate-size: allow-keywords` without surrounding text jiggle, stabilized `Reset` -> `Confirm?` width (`min-width: 92px`), animated `Advanced Settings` via `::details-content`, and upgraded the panel footer to a two-line signature (`Documentation · Report Bug · Contact Dev` + `v7.5.1 · Crafted by Dulith Divisekara`).
+- **MV3 Performance & Test Suite (`11/11` Passing):** Scoped `shared-core.js` strictly to `/course/view.php*` and `/course/section.php*` (`https://` only), batched DOM reads/writes in `cleanCoursePage()`, hydrated the side panel via a single `<template>` `DocumentFragment` on idle, added an `8s` `AbortController` fetch timeout in `service-worker.js`, compacted extension JS/CSS in `build.sh`, and added [perf-and-manifest.test.js](tests/perf-and-manifest.test.js).
+
+### Fixed
+- **Login Logo & Dashboard Anti-Flash:** Inverted `#loginlogo img` / `#logoimage` alongside `#header-logo .logo img` in Dark Mode, expanded `html.sf-dark-mode-preload` to cover all Moodle layout wrappers on Dashboard/course reloads, and deferred filtering until the user finishes or closes the Filter Configuration setup.
+
+---
+
+## [7.5.0] - 2026-11-28
+
+### Added
+- **1-Click Toolbar Pause/Resume:** Replaced the legacy toolbar popup (`popup.*`) with a stateless `chrome.action.onClicked` pause/resume toggle (`OFF` badge + cross-tab `storage.onChanged` sync) that resets cleanly on browser startup.
+- **3-Tier Campus & Foreign Programme Rules:** Separated Dual-Schedule campuses (`malabe`, `metro`, `jaffna`), Weekday-Only regional centers (`kandy`, `kurunegala`, `matara`), and Foreign University collaborations (`deakin`, `curtin`, `ljmu`, `bedfordshire`, `global_pathways`), plus `getExcludedCampuses()`, `WD Group 12.1` parsing, and [filter-engine.test.js](tests/filter-engine.test.js).
+- **All-Page Dark Mode Trigger & bfcache Lifecycle:** Enabled the floating gear button across all CourseWeb routes (cleanly disabling course-only controls outside module pages), split `src/anti-flash.js` (`document_start`) from `document_end` scripts, batched `.sf-filtered` hiding via CSS classes, and added `pagehide`/`pageshow` observer management.
+
+### Fixed
+- **Weekend/Weekday Batch Classification:** Prevented numbered Weekend batches (`"Malabe Weekend Batch 01 / 02 / 03"`) from leaking under Weekday mode.
+- **Side Panel Footer Clipping & Inline Confirm:** Fixed panel scrolling with `100dvh` flex layout and replaced `window.confirm()` on Reset with an inline 2-click `Confirm?` button.
+
+---
+
 ## [7.3.0] - 2026-11-05
 
 ### Added

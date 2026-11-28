@@ -43,8 +43,10 @@ function isValidRemoteRules(rules) {
 }
 
 async function fetchAndSaveRules() {
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 8000);
     try {
-        const response = await fetch(RULES_URL, { cache: 'no-cache' });
+        const response = await fetch(RULES_URL, { cache: 'no-cache', signal: controller.signal });
         if (!response.ok) {
             console.info(`[Courseweb Cleaner] Remote rules unavailable (HTTP ${response.status}). Using built-in rules.`);
             return;
@@ -60,6 +62,8 @@ async function fetchAndSaveRules() {
         console.info('[Courseweb Cleaner] Synced latest community rules.');
     } catch (_error) {
         console.info('[Courseweb Cleaner] Offline or network error. Using built-in rules.');
+    } finally {
+        clearTimeout(timeoutId);
     }
 }
 
@@ -82,10 +86,17 @@ extApi.storage.onChanged.addListener((changes, areaName) => {
     }
 });
 
-extApi.runtime.onInstalled.addListener(() => {
+extApi.runtime.onInstalled.addListener(async () => {
     fetchAndSaveRules();
     syncBadgeFromStorage();
-    extApi.alarms.create('fetchRulesAlarm', { periodInMinutes: 1440 });
+    try {
+        const existing = await extApi.alarms.get('fetchRulesAlarm');
+        if (!existing) {
+            extApi.alarms.create('fetchRulesAlarm', { periodInMinutes: 1440 });
+        }
+    } catch (_err) {
+        extApi.alarms.create('fetchRulesAlarm', { periodInMinutes: 1440 });
+    }
 });
 
 // Automatically resume when the browser starts fresh (temporary pause semantics)

@@ -96,10 +96,14 @@ test('Foreign university collaborative programmes (Deakin, Curtin, LJMU, Global 
 test('Malabe numbered batch and Business sub-group filtering', () => {
     const b1 = 'Lab 03 Submission - Malabe Weekday Batch 01';
     const b2 = 'Lab 03 Submission - Malabe Weekday Batch 02';
+    const we1 = 'Lab 03 Submission - Malabe Weekend Batch 1';
     const bmSub = 'Tutorial Allocation - Batch 2 Group 3';
 
     assert.equal(blocks(b1, { campus: 'malabe', batchType: 'weekday', groupId: '1' }), false);
     assert.equal(blocks(b2, { campus: 'malabe', batchType: 'weekday', groupId: '1' }), true);
+    assert.equal(blocks(we1, { campus: 'malabe', batchType: 'weekday' }), true);
+    assert.equal(blocks(we1, { campus: 'malabe', batchType: 'weekend' }), false);
+    assert.equal(blocks(we1, { campus: 'malabe', batchType: 'weekday', groupId: '1' }), true);
     assert.equal(blocks(bmSub, { campus: 'malabe', batchType: 'weekday', groupId: 'Batch 2 Group 3' }), false);
     assert.equal(blocks(bmSub, { campus: 'malabe', batchType: 'weekday', groupId: 'Batch 2 Group 4' }), true);
 });

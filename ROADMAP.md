@@ -66,7 +66,17 @@ This document outlines completed milestones, current developments, and future ar
 
 ---
 
-## Phase 7: Ecosystem and Future Roadmap (Planned)
+## Phase 7: MV3 Performance, Smooth Motion & Rule Precision (v7.5.0 - v7.5.1)
+
+- [x] **1-Click Toolbar Pause/Resume:** Replaced the toolbar popup with a stateless `chrome.action.onClicked` pause/resume toggle (`OFF` badge + cross-tab `storage.onChanged` sync).
+- [x] **Course-Scoped Injection & Read/Write DOM Batching:** Scoped `shared-core.js` strictly to `/course/view.php*` and `/course/section.php*`, batched DOM mutations via `pendingWrites`, and hydrated the side panel via a single `<template>` `DocumentFragment` on idle.
+- [x] **3-Tier SLIIT Campus & Partner Rules:** Separated Dual-Schedule, Weekday-Only regional centers, and Foreign University collaborations, with exclusion-clause and `WD Group` parsing.
+- [x] **Bidirectional View Transition Ripple & Smooth UI:** Zero-flicker `500ms` radial circle theme transitions, GPU-composited drawer/button motion, zero-jiggle Ghost Mode collapse, and `pagehide`/`pageshow` bfcache support.
+- [x] **Automated MV3 & Engine Test Suite:** Added `tests/filter-engine.test.js` and `tests/perf-and-manifest.test.js` (`11/11` passing via `npm test`).
+
+---
+
+## Phase 8: Ecosystem and Future Roadmap (Planned)
 
 ### v7.4.0 (Upcoming)
 - [ ] One-Click Pattern Reporter: In-modal quick button allowing students to submit newly changed Moodle module titles directly to GitHub Issues for fast community rule updates.

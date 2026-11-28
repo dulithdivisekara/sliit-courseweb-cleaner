@@ -22,7 +22,6 @@ const WEEKDAY_ONLY_REGIONAL_CENTERS = new Set(['kandy', 'matara', 'kurunegala'])
 // Foreign university collaborative degree tracks (do not use SLIIT's local WD/WE batch system)
 const FOREIGN_UNI_PROGRAMMES = new Set(['deakin', 'curtin', 'ljmu', 'bedfordshire', 'global_pathways']);
 
-const DEFAULT_CAMPUSES = Object.values(CAMPUS_ALIASES).flat();
 const DEFAULT_IGNORE_KEYWORDS = ['notice', 'rescheduled', 'announcement', 'general'];
 const KEYWORD_REGEX_CACHE = new Map();
 const CLEAN_TEXT_CACHE = new WeakMap();
@@ -40,12 +39,6 @@ function containsKeyword(lower, kw) {
         KEYWORD_REGEX_CACHE.set(key, regex);
     }
     return regex.test(lower);
-}
-
-function getMergedCampuses() {
-    const remoteRules = window.REMOTE_RULES || {};
-    const remoteCampuses = remoteRules.campuses || [];
-    return Array.from(new Set([...DEFAULT_CAMPUSES, ...remoteCampuses]));
 }
 
 function getMergedIgnoreKeywords() {
@@ -531,13 +524,14 @@ function shouldBlock(text, lower, context = {}) {
         return false;
     }
 
-    // Numbered batches (Batch 1, Batch 2, Batch 3) in SLIIT represent Weekday batches
+    // Numbered batches without an explicit Weekend marker (e.g. "Batch 01") represent Weekday batches.
+    // Titles like "Malabe Weekend Batch 01" must stay classified strictly as Weekend.
     // Note: if an item says "COMPULSORY for all the WEEKDAY students ... A separate plan will be there for weekend students",
     // do not treat the incidental mention of "weekend students" in a separate-plan disclaimer as targeting the weekend cohort
     const lowerWithoutSeparateWeekendDisclaimer = lower.replace(/\b(?:separate\s+plan\s+will\s+be\s+there\s+for\s+weekend\s+students|however,?\s+weekend\s+students\s+are\s+encouraged\s+to\s+join)\b/gi, ' ');
     const effectiveHasWeekend = hasWeekendIndicator(text, lowerWithoutSeparateWeekendDisclaimer);
 
-    const hasWeekday = hasWeekdayExplicit || batchNumbers.length > 0;
+    const hasWeekday = hasWeekdayExplicit || (batchNumbers.length > 0 && !effectiveHasWeekend);
     const hasWeekend = effectiveHasWeekend;
 
     const hasMyBatchType = userBatch === 'weekend' ? hasWeekend : hasWeekday;
@@ -756,9 +750,6 @@ function cleanCoursePage() {
     if (window.SF_TEMPORARILY_DISABLED || !window.CONFIG || !window.CONFIG.enabled || !window.CONFIG.hasSeenWelcome) {
         resetAllFilteredElements(courseContainer);
         window.SF_LAST_STATS = { total: 0, hidden: 0, submissionsHidden: 0 };
-        if (typeof window.updateFilterStatsUI === 'function') {
-            window.updateFilterStatsUI(window.SF_LAST_STATS);
-        }
         return window.SF_LAST_STATS;
     }
 
@@ -779,6 +770,20 @@ function cleanCoursePage() {
     let totalActivities = 0;
     let hiddenActivities = 0;
     let submissionsHiddenCount = 0;
+    const pendingWrites = new Map();
+    const plannedHide = new Set();
+
+    const queueWrite = (el, hide) => {
+        if (!el) return;
+        pendingWrites.set(el, Boolean(hide));
+        if (hide) plannedHide.add(el);
+        else plannedHide.delete(el);
+    };
+
+    const queueResetDescendants = (rootEl) => {
+        if (!rootEl) return;
+        rootEl.querySelectorAll('.sf-filtered, [data-sf-filtered]').forEach(el => queueWrite(el, false));
+    };
 
     // Group activities by section so `activeCampus` and `activeBatch` NEVER leak across sections!
     const sections = Array.from(courseContainer.querySelectorAll('li.section, div.section, .course-section'));
@@ -839,9 +844,10 @@ function cleanCoursePage() {
             const isDivider = !isSectionZero && isStructuralSectionDivider(activity, text, lower);
 
             if (isDivider) {
-                const hasBothBatches = (hasWeekdayWord || batchNumbers.length > 0) && hasWeekendWord;
-                const hasMyBatchInDivider = userBatch === 'weekend' ? hasWeekendWord : (hasWeekdayWord || batchNumbers.length > 0);
-                const hasOppBatchInDivider = userBatch === 'weekend' ? (hasWeekdayWord || batchNumbers.length > 0) : hasWeekendWord;
+                const hasWeekdayInDivider = hasWeekdayWord || (batchNumbers.length > 0 && !hasWeekendWord);
+                const hasBothBatches = hasWeekdayInDivider && hasWeekendWord;
+                const hasMyBatchInDivider = userBatch === 'weekend' ? hasWeekendWord : hasWeekdayInDivider;
+                const hasOppBatchInDivider = userBatch === 'weekend' ? hasWeekdayInDivider : hasWeekendWord;
 
                 if (mentionedCampuses.length > 0 || hasMyBatchInDivider || hasOppBatchInDivider) {
                     if (mentionedCampuses.length > 1) {
@@ -906,10 +912,10 @@ function cleanCoursePage() {
                 hiddenActivities++;
                 if (hiddenBySubmissionToggle) submissionsHiddenCount++;
                 // Reset any previously filtered inner elements so they don't double-dim (0.25 * 0.25) when the parent is dimmed
-                resetAllFilteredElements(activity);
+                queueResetDescendants(activity);
             }
 
-            applyHiding(activity, shouldHide);
+            queueWrite(activity, shouldHide);
 
             // Filter multi-item inner lists (e.g. multiple <li>, <p>, <strong>, or inline heading nodes inside a single visible activity)
             // Only filter inner sub-items when .no-overflow actually contains multiple clickable <a> links (such as IT2011 Group Details or BM1042 Student Feedback Forms)
@@ -937,26 +943,26 @@ function cleanCoursePage() {
                                 if (customBlacklists.some(kw => itemLower.includes(kw))) itemHide = true;
                                 else if (customWhitelists.some(kw => itemLower.includes(kw))) itemHide = false;
                                 else if (shouldBlock(itemText, itemLower, sectionContext)) itemHide = true;
-                                applyHiding(el, itemHide);
+                                queueWrite(el, itemHide);
                             });
                             // Also hide/dim any <ul>/<ol> inside .no-overflow whose <li> children are ALL filtered
                             noOverflow.querySelectorAll('ul, ol').forEach(listEl => {
                                 const lis = Array.from(listEl.querySelectorAll(':scope > li'));
-                                if (lis.length > 0 && lis.every(li => Boolean(li.dataset.sfFiltered))) {
+                                if (lis.length > 0 && lis.every(li => plannedHide.has(li))) {
                                     if (!window.CONFIG || !window.CONFIG.ghostMode) {
-                                        applyHiding(listEl, true);
+                                        queueWrite(listEl, true);
                                     } else {
-                                        applyHiding(listEl, false);
+                                        queueWrite(listEl, false);
                                     }
                                 } else {
-                                    applyHiding(listEl, false);
+                                    queueWrite(listEl, false);
                                 }
                             });
                             const actionableLinksOrLis = Array.from(noOverflow.querySelectorAll('li, p')).filter(el => el.querySelector('a'));
-                            if (actionableLinksOrLis.length > 1 && actionableLinksOrLis.every(el => Boolean(el.dataset.sfFiltered))) {
+                            if (actionableLinksOrLis.length > 1 && actionableLinksOrLis.every(el => plannedHide.has(el))) {
                                 hiddenActivities++;
-                                resetAllFilteredElements(activity);
-                                applyHiding(activity, true);
+                                queueResetDescendants(activity);
+                                queueWrite(activity, true);
                             }
                         }
                     }
@@ -981,8 +987,8 @@ function cleanCoursePage() {
                     const secTitle = getCleanActivityText(headerEl);
                     const secLower = secTitle.toLowerCase();
                     const secShouldBlock = shouldBlock(secTitle, secLower);
-                    const visibleActsInSec = Array.from(acts).filter(a => !a.dataset.sfFiltered);
-                    applyHiding(sec, secShouldBlock && visibleActsInSec.length === 0);
+                    const visibleActsInSec = Array.from(acts).filter(a => !plannedHide.has(a));
+                    queueWrite(sec, secShouldBlock && visibleActsInSec.length === 0);
                 }
             }
         });
@@ -1001,7 +1007,7 @@ function cleanCoursePage() {
         else if (customWhitelists.some(kw => tileLower.includes(kw))) tileHide = false;
         else if (shouldBlock(tileText, tileLower)) tileHide = true;
         if (tileHide) hiddenActivities++;
-        applyHiding(tile, tileHide);
+        queueWrite(tile, tileHide);
     });
 
     // Fallback only if course page has no standard section containers
@@ -1012,15 +1018,14 @@ function cleanCoursePage() {
         }
     }
 
+    // Single batched Write Pass (zero interleaved DOM reads/writes)
+    pendingWrites.forEach((hide, el) => applyHiding(el, hide));
+
     window.SF_LAST_STATS = {
         total: totalActivities,
         hidden: hiddenActivities,
         submissionsHidden: submissionsHiddenCount
     };
-
-    if (typeof window.updateFilterStatsUI === 'function') {
-        window.updateFilterStatsUI(window.SF_LAST_STATS);
-    }
 
     return window.SF_LAST_STATS;
 }

@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://sliit-courseweb-cleaner-web.pages.dev/" target="_blank" rel="noopener noreferrer">
+  <a href="https://sliit-courseweb-cleaner.dulith.me/" target="_blank" rel="noopener noreferrer">
     <img src="assets/logo.png" width="110" alt="SLIIT Courseweb Cleaner Logo" />
   </a>
 </p>
@@ -43,7 +43,7 @@ SLIIT Courseweb Cleaner resolves interface clutter and cognitive overload across
 
 Operating directly within the browser document model, the extension evaluates activity containers, section headings, and nested course labels against the student's designated profile and background-synchronized community heuristics (`rules.json`). Non-matching entries are either hidden or gracefully muted in Ghost Mode.
 
-To combat interface fatigue, the extension integrates an anti-flash dark mode engine configured for Moodle UI tokens, paired with a synchronous preloader that eliminates white flashes during page transitions. Settings are accessible via a browser toolbar popup or an ergonomic slide-in side panel drawer anchored directly above Moodle's native back-to-top control.
+To combat interface fatigue, the extension integrates an anti-flash dark mode engine with a bidirectional radial View Transition ripple and a `document_start` preloader that eliminates white flashes during page loads. Clicking the browser toolbar icon toggles instant 1-click pause/resume across tabs, while full settings live in an ergonomic slide-in side panel drawer anchored above Moodle's native back-to-top control.
 
 ---
 
@@ -185,26 +185,22 @@ graph TD
 │   ├── sliit-courseweb-cleaner-firefox.zip   # Firefox AMO deployment package
 │   └── sliit-courseweb-cleaner.user.js       # Assembled Tampermonkey userscript
 ├── extension/               # Browser extension runtime workspace
+│   ├── anti-flash.js        # Lightweight document_start dark-mode preloader
 │   ├── icons/               # Extension icons (16px, 48px, 128px)
 │   ├── manifest.json        # Chromium Manifest V3 specification
 │   ├── manifest.firefox.json# Firefox WebExtension specification
-│   ├── popup.html           # Toolbar popup markup
-│   ├── popup.js             # Toolbar popup controller
-│   ├── popup.css            # Toolbar popup style definitions
-│   ├── service-worker.js    # Background service worker with 24-hour sync alarm
-│   ├── shared-core.js       # Compiled shared filtering heuristics
-│   └── styles.css           # Content script and modal styling
-├── site/                    # Official landing page hosted on Cloudflare Pages
-│   ├── index.html           # Marketing and installation portal
-│   └── privacy-policy.html  # Public compliance documentation
+│   ├── service-worker.js    # Ephemeral background worker with 24-hour sync alarm
+│   ├── shared-core.js       # Course-scoped filtering heuristics
+│   └── styles.css           # Compacted content script and drawer styling
 ├── src/                     # Canonical engineering source code
+│   ├── anti-flash.js        # Synchronous pre-render anti-flash script
 │   ├── darkreader.js        # Bundled Dark Reader engine
 │   ├── extension-main.js    # Browser extension content script entrypoint
 │   ├── icon.svg             # Source vector brand asset
-│   ├── popup.*              # Action popup source files
 │   ├── shared-core.js       # Reusable campus, batch, and protection heuristics
-│   ├── shared-styles.css    # Reusable modal and floating action styles
+│   ├── shared-styles.css    # Reusable drawer, ripple, and animation styles
 │   └── userscript-main.js   # Tampermonkey userscript wrapper and entrypoint
+├── tests/                   # Node built-in unit, MV3, and bundle-budget tests
 ├── wiki/                    # Multi-page GitHub Wiki technical documentation suite
 ├── build.sh                 # Multi-target assembly and packaging pipeline
 ├── package.json             # NPM metadata, build commands, and syntax validation targets
