@@ -30,13 +30,13 @@ Tired of scrolling through endless modules, assignments, and announcements meant
 
 The SLIIT Courseweb Cleaner automatically filters out the clutter, providing a clean, personalized, and distraction-free dashboard tailored specifically to your campus and batch.
 
-🚀 WHAT'S NEW IN VERSION 7.2.0:
+🚀 WHAT'S NEW IN VERSION 7.5.1:
 
-• Zero-Latency Anti-Flash Preloader:
-Eliminated the white flash (FOUC) when navigating between Courseweb pages in dark mode. Theme state is cached synchronously at page start for instant dark transitions.
+• Zero-FOUC Dark Theme & Synchronized Circular Ripple:
+Eliminated white flashes (FOUC) when navigating between Courseweb pages in dark mode and added a smooth circular View Transitions ripple with warm-stone dark mode styling.
 
-• Side-Panel Drawer Interface:
-Replaced the static center modal with a smooth, slide-in side panel drawer anchored above Moodle's back-to-top button. Configure your preferences without obscuring course materials.
+• Streamlined Side-Panel Drawer & 1-Click Toolbar Pause:
+Smooth spring-eased slide-in configuration drawer anchored above Moodle's back-to-top button, plus Hide Submissions mode and instant 1-click pause/resume from the toolbar icon.
 
 • Enhanced Notice Contrast in Dark Mode:
 Added high-contrast overrides for yellow notice containers, ensuring red text, exam notices, and rescheduled lab alerts remain sharp and readable in dark mode.

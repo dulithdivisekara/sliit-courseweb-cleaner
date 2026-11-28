@@ -100,10 +100,10 @@ Inside the slide-out configuration drawer, select your **Target Campus**, **Batc
 
 ### Step 3: Access Quick Controls Anytime
 
-Once configured, a floating gold settings trigger is anchored at the bottom-right of every Courseweb page (directly above Moodle's native back-to-top button), accompanied by a badge showing the exact count of filtered items on the current page. You can also click the extension icon in your browser toolbar to open the quick popup controller:
+Once configured, a floating gold settings trigger is anchored at the bottom-right of every Courseweb page (directly above Moodle's native back-to-top button). Clicking the gear icon slides open the **Filter Configuration** drawer, while clicking the extension icon in your browser toolbar toggles instant 1-click pause/resume across tabs:
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/dulithdivisekara/sliit-courseweb-cleaner/main/assets/step5-settings-icon.png" width="760" alt="Floating Settings Trigger and Toolbar Popup" style="border-radius: 8px; margin: 10px 0;" />
+  <img src="https://raw.githubusercontent.com/dulithdivisekara/sliit-courseweb-cleaner/main/assets/step5-settings-icon.png" width="760" alt="Floating Gold Gear Settings Trigger" style="border-radius: 8px; margin: 10px 0;" />
 </p>
 
 ---

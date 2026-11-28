@@ -9,12 +9,12 @@ The project maintains a single canonical codebase in `src/` and compiles into th
 ```mermaid
 graph TD
     subgraph Canonical Source src/
+        AF[src/anti-flash.js<br/>0ms Pre-Paint Dark & Init Guard]
         SC[src/shared-core.js<br/>6-Stage Heuristic Engine]
-        SS[src/shared-styles.css<br/>Side Panel, Trigger & Notice CSS]
+        SS[src/shared-styles.css<br/>Side Panel, Ripple & Notice CSS]
         DR[src/darkreader.js<br/>Bundled Dark Reader Engine]
         EM[src/extension-main.js<br/>Extension Content Script]
         UM[src/userscript-main.js<br/>Userscript Sandbox Entrypoint]
-        PP[src/popup.html + popup.js + popup.css<br/>Toolbar Action Popup]
     end
 
     subgraph Build Pipeline build.sh
@@ -27,12 +27,12 @@ graph TD
         USR[dist/sliit-courseweb-cleaner.user.js<br/>Single-File Tampermonkey Bundle]
     end
 
+    AF --> BS
     SC --> BS
     SS --> BS
     DR --> BS
     EM --> BS
     UM --> BS
-    PP --> BS
 
     BS --> CWS
     BS --> AMO
@@ -83,6 +83,10 @@ At `document_start` (before `<html>` paints a single pixel), `setAntiFlashTheme(
 - Forces `html, body, #page, #page-wrapper, #region-main` to `#181a1b` immediately.
 - Hides Moodle's unstyled skeleton placeholders (`.sr-only`, `.accesshide`, `.d-none`, `.hidden`, `.drawer.not-initialized`, `[data-region="loading-placeholder-content"]`) that would otherwise briefly flash as raw text or grey boxes before Moodle's external CSS finishes loading.
 - Forces `.activityiconcontainer` and `img.activityicon` backgrounds to `transparent` so `24x24` activity icons never appear as solid white squares during initial load.
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/dulithdivisekara/sliit-courseweb-cleaner/main/assets/demo-dark-ripple.gif" width="820" alt="Synchronized Circular View Transitions Dark Theme Ripple on Real Courseweb" style="border-radius: 8px; margin: 12px 0;" />
+</p>
 
 <p align="center">
   <img src="https://raw.githubusercontent.com/dulithdivisekara/sliit-courseweb-cleaner/main/assets/store-screenshots/2-dark-theme-overview.png" width="820" alt="Courseweb Dashboard in Dark Theme with Zero White Flash" style="border-radius: 8px; margin: 12px 0;" />

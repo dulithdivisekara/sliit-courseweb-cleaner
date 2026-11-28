@@ -25,19 +25,19 @@ Tired of scrolling through endless modules, assignments, and announcements meant
 
 The SLIIT Courseweb Cleaner automatically filters out the clutter, providing a clean, personalized, and distraction-free dashboard tailored specifically to your campus and batch.
 
-🚀 WHAT'S NEW IN VERSION 7.3.0:
+🚀 WHAT'S NEW IN VERSION 7.5.1:
 
-• Hide Submissions Toggle (New):
-Added a 1-click "Hide Submissions" toggle in the Side Panel and Toolbar Popup to temporarily hide assignment submission dropboxes while keeping assignment specification PDFs, marking rubrics, and lecture notes visible.
+• Zero-FOUC Dark Theme & Synchronized Circular Ripple:
+Upgraded the dark mode engine with a warm-stone palette and a smooth bidirectional View Transitions circular ripple that switches course titles, submission rows, and headers cleanly together with zero white flash.
 
-• Live Filter Counter & Peek Hidden Mode (New):
-Added a real-time badge counter on the floating trigger and a live status bar in the Side Panel with a "Peek Hidden" button that temporarily reveals filtered items with a dashed gold outline.
+• Streamlined Slide-In Side Panel & 1-Click Toolbar Pause:
+Spring-eased configuration drawer anchored above Moodle's back-to-top button with smooth accordion animations, stabilized Reset -> Confirm? confirmation state, and instant 1-click pause/resume right from the browser toolbar icon.
+
+• Hide Submissions Toggle & Ghost Mode:
+1-click "Hide Submissions" toggle to temporarily hide assignment submission dropboxes while keeping assignment specifications, marking rubrics, and lecture slides visible.
 
 • Regional Center & Multi-Batch Filtering Overhaul:
-Fixed cross-section state bleed so universal lecture slides and tutorials are always preserved across all centers (Malabe, Metro, Kandy, Kurunegala, Matara, Jaffna / Northern Uni, Deakin, and Curtin). Added full campus alias mapping (Mathara, Kurunegale, Northern Uni, NU Group, Colombo) and compound multi-batch support ("Batch 1 and 2", "Batch 02 + Weekend Batch").
-
-• Zero-Latency Anti-Flash Preloader & Side-Panel Drawer:
-Eliminated the white flash (FOUC) when navigating between Courseweb pages in dark mode and anchored the smooth slide-in configuration panel above Moodle's back-to-top button.
+Full support across Malabe, Metro, Kandy, Kurunegala, Matara, Jaffna / Northern Uni, Deakin, and Curtin with automatic alias normalization and strict universal material protection.
 
 ✨ CORE FEATURES:
 

@@ -4,15 +4,15 @@ Comprehensive guide to all user interface controls, academic profile parameters,
 
 ## Control Surfaces Overview
 
-The extension provides two synchronized configuration interfaces. Changes made in either interface take effect immediately across all open Courseweb tabs without requiring a page reload.
+The extension provides two streamlined, synchronized control surfaces. Changes take effect immediately across open Courseweb tabs without requiring a page reload.
 
 | Interface | Access Method | Primary Use Case | Supported Controls |
 | :--- | :--- | :--- | :--- |
-| **Slide-In Side Panel Drawer** | Click the floating gold gear button (`bottom: 60px; right: 0`) on any Courseweb page, or click **Page Modal** inside the toolbar popup. | Full profile setup, live filter counter inspection, **Peek Hidden** mode, and custom Whitelist/Blacklist keyword rules. | All standard + advanced settings, Peek Hidden button, Reset button |
-| **Toolbar Action Popup** | Click the **Courseweb Cleaner** icon in the browser extension toolbar. | Rapid 1-click toggling of Dark Mode, Module Filter, Ghost Mode, Hide Submissions, or switching Campus/Batch profiles. | Core toggles, Campus, Batch, Group ID, Dark Theme toggle |
+| **Slide-In Side Panel Drawer** | Click the floating gold gear button (bottom-right) on any Courseweb page. | Full profile setup, dark theme ripple toggle, Ghost Mode, Hide Submissions, and custom Whitelist/Blacklist keyword rules. | All standard + advanced settings, Dark Theme toggle, stabilized `Reset -> Confirm?` button |
+| **Browser Toolbar Icon** | Click the **Courseweb Cleaner** icon in the browser extension toolbar. | Instant 1-click pause or resume of filtering across active Courseweb tabs. | 1-click Pause / Resume toggle with live tooltip state |
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/dulithdivisekara/sliit-courseweb-cleaner/main/assets/wiki/toolbar-popup-ui.png" width="320" alt="Browser Toolbar Action Popup Interface" style="border-radius: 8px; margin: 12px 0;" />
+  <img src="https://raw.githubusercontent.com/dulithdivisekara/sliit-courseweb-cleaner/main/assets/demo-dark-ripple.gif" width="820" alt="Slide-In Side Panel Drawer and Dark Theme Ripple Demo" style="border-radius: 8px; margin: 12px 0;" />
 </p>
 
 ---
@@ -90,18 +90,9 @@ Enabling **Hide Submissions**:
   <img src="https://raw.githubusercontent.com/dulithdivisekara/sliit-courseweb-cleaner/main/assets/wiki/hide-submissions-dark.png" width="820" alt="Hide Submissions Mode Active in Dark Theme" style="border-radius: 8px; margin: 12px 0;" />
 </p>
 
-### 4. Live Filter Status Banner & Peek Hidden Mode
+### 4. Instant 1-Click Toolbar Pause & Resume
 
-At the top of the Slide-In Side Panel Drawer, the **Live Filter Status Banner** reports the exact count of items currently filtered on the page (for example, `30 items filtered on page`). This count is also mirrored as a pill badge on the floating bottom-right settings trigger.
-
-Clicking the **Peek Hidden** button inside the banner activates **Peek Mode**:
-- Temporarily reveals all hidden items in-place on the page.
-- Highlights every revealed item with a distinct **dashed gold border (`#f7b924`)** and a subtle tinted background so you can visually audit exactly what was filtered out.
-- Clicking **Hide Again** (or closing the drawer) immediately restores normal filtering.
-
-<p align="center">
-  <img src="https://raw.githubusercontent.com/dulithdivisekara/sliit-courseweb-cleaner/main/assets/wiki/peek-hidden-mode.png" width="820" alt="Peek Hidden Mode Revealing Filtered Items with Dashed Gold Outlines" style="border-radius: 8px; margin: 12px 0;" />
-</p>
+Need to temporarily view an unfiltered Moodle page without modifying your saved campus or batch preferences? Click the **SLIIT Courseweb Cleaner** icon in your browser toolbar once to pause filtering across all open Courseweb tabs, and click it again to resume immediately.
 
 ---
 

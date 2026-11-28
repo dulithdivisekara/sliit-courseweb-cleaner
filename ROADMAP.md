@@ -78,7 +78,7 @@ This document outlines completed milestones, current developments, and future ar
 
 ## Phase 8: Ecosystem and Future Roadmap (Planned)
 
-### v7.4.0 (Upcoming)
+### v7.6.0 (Upcoming)
 - [ ] One-Click Pattern Reporter: In-modal quick button allowing students to submit newly changed Moodle module titles directly to GitHub Issues for fast community rule updates.
 - [ ] Regional Campus Presets: Faculty-specific keyword presets for Metro, Kandy, Kurunegala, Matara, and Jaffna centers.
 - [ ] Mobile Browser Optimization: Enhanced UI testing for Firefox Android and Kiwi Browser users on mobile devices.

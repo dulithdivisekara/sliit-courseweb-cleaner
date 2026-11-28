@@ -11,8 +11,8 @@ body:
     id: version
     attributes:
       label: Extension / Userscript Version
-      description: What version are you running? (e.g., 7.3.0, commit hash)
-      placeholder: "7.3.0"
+      description: What version are you running? (e.g., 7.5.1, commit hash)
+      placeholder: "7.5.1"
     validations:
       required: true
   - type: dropdown

@@ -12,7 +12,7 @@
 
 <p align="center">
   <a href="https://chromewebstore.google.com/detail/sliit-courseweb-cleaner/lnoadlfhebmkhmbfmehdgoffjllgadjm"><img src="https://img.shields.io/chrome-web-store/v/lnoadlfhebmkhmbfmehdgoffjllgadjm?style=flat-square&color=0f3b5f&label=Chrome%20Web%20Store" alt="Chrome Web Store"></a>
-  <a href="https://microsoftedge.microsoft.com/addons/detail/sliit-courseweb-cleaner/gmlodfhgiopjgamoijjffcmgfenkkkhe"><img src="https://img.shields.io/badge/Edge%20Add--ons-v7.3.0-0078d7?style=flat-square" alt="Edge Add-ons"></a>
+  <a href="https://microsoftedge.microsoft.com/addons/detail/sliit-courseweb-cleaner/gmlodfhgiopjgamoijjffcmgfenkkkhe"><img src="https://img.shields.io/badge/Edge%20Add--ons-v7.5.1-0078d7?style=flat-square" alt="Edge Add-ons"></a>
   <a href="https://addons.mozilla.org/en-US/firefox/addon/sliit-courseweb-cleaner/"><img src="https://img.shields.io/amo/v/sliit-courseweb-cleaner?style=flat-square&color=ff7139&label=Firefox%20Add-ons" alt="Firefox Add-ons"></a>
   <a href="https://github.com/dulithdivisekara/sliit-courseweb-cleaner/actions"><img src="https://img.shields.io/badge/tests-passing-brightgreen?style=flat-square" alt="Tests Status"></a>
   <a href="CONTRIBUTING.md"><img src="https://img.shields.io/badge/PRs-welcome-brightgreen?style=flat-square" alt="PRs Welcome"></a>
@@ -44,6 +44,10 @@ SLIIT Courseweb Cleaner resolves interface clutter and cognitive overload across
 Operating directly within the browser document model, the extension evaluates activity containers, section headings, and nested course labels against the student's designated profile and background-synchronized community heuristics (`rules.json`). Non-matching entries are either hidden or gracefully muted in Ghost Mode.
 
 To combat interface fatigue, the extension integrates an anti-flash dark mode engine with a bidirectional radial View Transition ripple and a `document_start` preloader that eliminates white flashes during page loads. Clicking the browser toolbar icon toggles instant 1-click pause/resume across tabs, while full settings live in an ergonomic slide-in side panel drawer anchored above Moodle's native back-to-top control.
+
+<p align="center">
+  <img src="assets/demo-dark-ripple.gif" width="840" alt="SLIIT Courseweb Cleaner v7.5.1 Live Dark Theme Ripple and Floating Gear Controls" />
+</p>
 
 ---
 

@@ -205,23 +205,23 @@ If your faculty or campus introduces new course naming conventions, update `rule
 
 ```mermaid
 gitGraph
-    commit id: "main (v7.3.0)"
+    commit id: "main (v7.5.1)"
+    branch dev
+    checkout dev
+    commit id: "chore: sync dev branch"
     branch feature/side-panel
     checkout feature/side-panel
     commit id: "feat: add quick toggle"
     commit id: "test: verify build"
-    checkout main
+    checkout dev
     merge feature/side-panel id: "PR #12 Merged"
-    branch rules/metro-cohort
-    checkout rules/metro-cohort
-    commit id: "rules: add metro y2 patterns"
     checkout main
-    merge rules/metro-cohort id: "PR #13 Merged"
+    merge dev id: "Release v7.6.0"
 ```
 
 ### Branch Naming Conventions
 
-Create a topic branch from `main`:
+Create a topic branch from `dev` (or `main` for urgent hotfixes):
 ```bash
 git checkout -b <type>/<short-description>
 ```

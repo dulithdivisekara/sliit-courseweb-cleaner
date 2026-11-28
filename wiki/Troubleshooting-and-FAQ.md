@@ -14,11 +14,11 @@ flowchart TD
     CheckLock -->|No / First Visit| ClickApply[Open Side Panel -> Select Campus & Batch -> Click Apply Setup]
     CheckLock -->|Yes| CheckToggle[Verify 'Module Filter' master switch is ON]
 
-    Category -->|Expected item is missing| UsePeek[Open Side Panel -> Click 'Peek Hidden']
-    UsePeek --> OutlinedGold{Outlined in Dashed Gold?}
-    OutlinedGold -->|Yes - Assignment Dropbox| CheckHideSub[Turn OFF 'Hide Submissions' toggle]
-    OutlinedGold -->|Yes - Batch/Group Mismatch| CheckGroup[Clear 'Group / Batch ID' or add keyword to Whitelist]
-    OutlinedGold -->|No - Not hidden by extension| CheckMoodle[Item is restricted in Moodle or inside collapsed tile]
+    Category -->|Expected item is missing| UseGhost[Open Side Panel -> Enable 'Ghost Mode']
+    UseGhost --> DimmedItem{Visible at Muted Opacity?}
+    DimmedItem -->|Yes - Assignment Dropbox| CheckHideSub[Turn OFF 'Hide Submissions' toggle]
+    DimmedItem -->|Yes - Batch/Group Mismatch| CheckGroup[Clear 'Group / Batch ID' or add keyword to Whitelist]
+    DimmedItem -->|No - Not hidden by extension| CheckMoodle[Item is restricted in Moodle or inside collapsed tile]
 
     Category -->|Userscript not running| CheckTM{Using Chrome / Edge?}
     CheckTM -->|Yes| EnableAllow[Manage Extension -> Enable 'Allow User Scripts' toggle]
@@ -54,11 +54,10 @@ A lecturer mentioned an assignment dropbox, feedback link, or group notice in cl
 The activity may have been tagged with a different batch number, or **Hide Submissions** mode may be active.
 
 #### Resolution
-1. Open the Slide-In Side Panel Drawer using the bottom-right gold button.
-2. Look at the **Live Filter Status Banner** at the top of the panel (e.g. `27 items filtered on page`) and click **Peek Hidden**.
-3. Every item filtered by the extension will immediately appear in-place with a **dashed gold outline (`#f7b924`)**.
-4. If the item you need is an assignment dropbox (`modtype_assign`), toggle **Hide Submissions** to **Off**.
-5. If the item has a non-standard label you always want to keep, add a keyword from its title to **Advanced Settings -> Whitelist (Always Show)** and click **Apply Setup**.
+1. Open the Slide-In Side Panel Drawer using the bottom-right gold gear button.
+2. Enable **Ghost Mode** to immediately reveal filtered items in-place at muted opacity so you can inspect them.
+3. If the item you need is an assignment dropbox (`modtype_assign`), toggle **Hide Submissions** to **Off**.
+4. If the item has a non-standard label you always want to keep, add a keyword from its title to **Advanced Settings -> Whitelist (Always Show)** and click **Apply Setup**.
 
 ---
 
