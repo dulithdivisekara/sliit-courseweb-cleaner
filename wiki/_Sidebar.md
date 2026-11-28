@@ -22,6 +22,6 @@
 ### Project Links
 
 - [GitHub Repository](https://github.com/dulithdivisekara/sliit-courseweb-cleaner)
-- [Official Website](https://sliit-courseweb-cleaner-web.pages.dev/)
+- [Official Website](https://sliit-courseweb-cleaner.dulith.me/)
 - [Release Changelog](https://github.com/dulithdivisekara/sliit-courseweb-cleaner/blob/main/CHANGELOG.md)
 - [MIT License](https://github.com/dulithdivisekara/sliit-courseweb-cleaner/blob/main/LICENSE)

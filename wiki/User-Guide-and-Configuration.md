@@ -1,107 +1,67 @@
-Comprehensive guide to all user interface controls, academic profile parameters, display modes, and inspection tools in **SLIIT Courseweb Module Cleaner**.
+Everything you can customize in **SLIIT Courseweb Cleaner**. Changes apply live without reloading the page.
 
 ---
 
-## Control Surfaces Overview
+## Quick Controls
 
-The extension provides two streamlined, synchronized control surfaces. Changes take effect immediately across open Courseweb tabs without requiring a page reload.
-
-| Interface | Access Method | Primary Use Case | Supported Controls |
-| :--- | :--- | :--- | :--- |
-| **Slide-In Side Panel Drawer** | Click the floating gold gear button (bottom-right) on any Courseweb page. | Full profile setup, dark theme ripple toggle, Ghost Mode, Hide Submissions, and custom Whitelist/Blacklist keyword rules. | All standard + advanced settings, Dark Theme toggle, stabilized `Reset -> Confirm?` button |
-| **Browser Toolbar Icon** | Click the **Courseweb Cleaner** icon in the browser extension toolbar. | Instant 1-click pause or resume of filtering across active Courseweb tabs. | 1-click Pause / Resume toggle with live tooltip state |
+- **Floating Gold Gear (Bottom-Right):** Opens the **Filter Configuration** drawer with all toggles, profile selectors, Dark Theme switch, and Advanced Settings.
+- **Browser Toolbar Icon:** 1-click **Pause / Resume** across open Courseweb tabs.
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/dulithdivisekara/sliit-courseweb-cleaner/main/assets/demo-dark-ripple.gif" width="820" alt="Slide-In Side Panel Drawer and Dark Theme Ripple Demo" style="border-radius: 8px; margin: 12px 0;" />
+  <img src="https://raw.githubusercontent.com/dulithdivisekara/sliit-courseweb-cleaner/main/assets/demo-dark-ripple.gif" width="780" alt="Filter Configuration Drawer & Dark Theme Ripple" style="border-radius: 8px; margin: 8px 0;" />
 </p>
 
 ---
 
-## Academic Profile Configuration
+## Profile Settings
 
-### 1. Target Campus Selection
+### 1. Target Campus / Programme
+Choose your campus or partner degree:
+- **SLIIT Campuses:** Malabe, Metro (Colombo), Kandy, Kurunegala, Matara, Jaffna / Northern Uni
+- **Partner Programmes:** Curtin University, Deakin University
 
-Select the physical campus center or international partner program where you are enrolled. The heuristic engine resolves both standard names and common lecturer spelling variations automatically:
+Common lecturer spelling variants (like `Mathara`, `Kurunegale`, `Northern Uni`, `NU`, `Colombo`) are normalized automatically.
 
-| Campus Profile Option | Canonical Value | Matched Courseweb Labels & Spelling Variants |
-| :--- | :--- | :--- |
-| **Malabe** | `Malabe` | `Malabe`, `MLB`, `Malabe Campus`, `Main Campus` |
-| **Metro** | `Metro` | `Metro`, `Metro Campus`, `Metropolitan`, `Colombo`, `Colombo Center` |
-| **Kandy** | `Kandy` | `Kandy`, `Kandy Center`, `Kandy Centre`, `Kandy Uni`, `KDY` |
-| **Kurunegala** | `Kurunegala` | `Kurunegala`, `Kurunegale`, `Kurunagala`, `Kurunegala Center` |
-| **Matara** | `Matara` | `Matara`, `Mathara`, `Matara Center`, `Matara Centre` |
-| **Jaffna / Northern Uni** | `Jaffna` | `Jaffna`, `Northern Uni`, `Northern`, `Nothern`, `NU`, `NU Group`, `NU Dataset`, `Jaffna Center` |
-| **Curtin** | `Curtin` | `Curtin`, `Curtin University`, `Curtin Colombo` |
-| **Deakin** | `Deakin` | `Deakin`, `Deakin University` |
+### 2. Batch Classification
+- **Weekday (`WD`):** Keeps universal materials and Weekday activities (`Weekday`, `WD`, `Regular`, `Monday Batch`, etc.).
+- **Weekend (`WE`):** Keeps universal materials and Weekend activities (`Weekend`, `WE`).
 
 > [!TIP]
-> If an activity or announcement is shared across multiple cohorts (for example, `"ITB Batch 01 and Matara Batch"` or `"Weekend Batch / Center Repeats & Northern Uni"`), the engine automatically keeps it visible for every mentioned cohort.
+> If you select a regional center with **Weekday**, items inside that center's section or tagged with that center name are protected even when lecturers omit the word `Weekday`.
+
+### 3. Group / Batch ID (Optional)
+Leave blank to keep all batches in your campus/track, or narrow down to your exact group:
+
+| Format | Example Input | What Stays Visible |
+| :--- | :--- | :--- |
+| **Batch Number** | `2` or `02` | `Batch 2`, `Batch 02`, `Batch 1 and 2`, `Batch 01 - 03` |
+| **Decimal Sub-Group** | `01.02` or `1.2` | `Group 01.02`, `G1.2`, plus parent `Batch 1` items |
+| **Business Sub-Group** | `Batch 2 Group 3` or `B2 G3` | `Batch 02 Group 03`, plus parent `Batch 2` items |
+| **Full SLIIT Code** | `Y2.S1.WD.IT.01.02` | Extracts batch `1` & sub-group `2` automatically |
 
 ---
 
-### 2. Batch Classification (`Weekday` vs `Weekend`)
+## Display Modes
 
-Select your scheduled lecture track:
-
-- **Weekday (`WD`)**: Retains universal materials and Weekday-designated activities (`Weekday`, `WD`, `Regular Batch`, or day-of-week weekday batches such as `Monday Batch_` and `Tuesday Batch_`) while suppressing `Weekend` / `WE` items.
-- **Weekend (`WE`)**: Retains universal materials and Weekend-designated activities (`Weekend`, `WE`, `Weekend Batch`) while suppressing `Weekday` / `WD` items.
-
-> [!IMPORTANT]
-> **Regional Center Weekday Protection**: Many regional centers (such as Kandy, Matara, Kurunegala, and Northern Uni) conduct only a single weekday cohort and do not label their items with `Weekday`, or they share numbered batch labels (`Group 1`, `Group 2`) inside a center-specific section. When a regional center is selected with `Weekday (WD)`, activities explicitly tagged with your regional center name or residing inside your center's dedicated section are automatically protected from false-positive batch suppression.
-
----
-
-### 3. Group & Batch ID Formats (Optional)
-
-The **Group / Batch ID** input field supports flexible identifiers across all SLIIT faculties (Computing, Business School, Engineering, and Humanities & Sciences). Leave this field blank if you want to see materials for all numbered batches within your selected campus and track.
-
-| Input Format Style | Example User Inputs | Matched Courseweb Activity Titles | Primary Faculty Usage |
-| :--- | :--- | :--- | :--- |
-| **Plain Batch Number** | `1`, `2`, `03`, `13` | `Batch 1`, `Batch 02`, `Weekday Batch 13`, `Batch 1 and 2`, `Batch 01 - 03` | All Faculties (Computing, Business, Engineering) |
-| **Decimal Sub-Group** | `01.02`, `1.2`, `2.3`, `13.1` | `Group 01.02`, `G1.2`, `Batch 2 Group 3`, plus parent `Batch 1` / `Batch 2` items | Faculty of Computing (`IT`, `SE`, `CS`, `DS`) & Business |
-| **Business Compound Batch + Group** | `Batch 2 Group 3`, `B2 G3`, `Batch 01 Group 02` | `Lab sheet 1 submission - Batch 02 Group 03`, `Dear Batch 2 Group 3 Students`, plus parent `Batch 2` items | SLIIT Business School (`BM1015` IT for Business, etc.) |
-| **Full Registration Group Code** | `Y2.S1.WD.IT.01.02`, `Y1.S2.WE.BM.02.01` | Extracts batch `1`, sub-group `2`, and matches both full group strings (`Y2.S1.WD.IT.01.02`) and parent batch items | All Faculties |
-
----
-
-## Display & Inspection Modes
-
-### 1. Module Filter (Master Switch)
-
-Toggles the entire heuristic filtering engine on or off. When turned **Off**, all course modules immediately revert to their unmodified Moodle visibility state while keeping your Dark Theme preference active.
-
-### 2. Ghost Mode (Fade Instead of Hide)
-
-Instead of removing non-matching items from the layout (`display: none`), **Ghost Mode** renders filtered items at `25%` opacity (`opacity: 0.25`) with grayscale muting. Clicking or hovering over a ghosted item remains possible if you ever want to cross-check other cohorts' schedules.
+- **Module Filter:** Master on/off switch for filtering.
+- **Ghost Mode:** Fades non-matching items to muted opacity instead of hiding them, so you can still peek at other schedules.
+- **Hide Submissions:** Hides assignment dropboxes (`modtype_assign`) while keeping lecture slides, assignment specs, and marking rubrics visible.
+- **Dark Theme (Moon/Sun Icon):** Instant zero-FOUC warm-stone dark theme with a circular View Transitions ripple.
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/dulithdivisekara/sliit-courseweb-cleaner/main/assets/wiki/sidepanel-ghost-light.png" width="820" alt="Side Panel Drawer with Ghost Mode Active in Light Theme" style="border-radius: 8px; margin: 12px 0;" />
+  <img src="https://raw.githubusercontent.com/dulithdivisekara/sliit-courseweb-cleaner/main/assets/wiki/sidepanel-ghost-light.png" width="760" alt="Side Panel with Ghost Mode Active" style="border-radius: 8px; margin: 8px 0;" />
 </p>
-
-### 3. Hide Submissions Mode
-
-During revision weeks or when browsing a module exclusively for lecture slides and tutorials, dozens of past lab and assignment submission dropboxes can clutter each topic section.
-
-Enabling **Hide Submissions**:
-- Hides Moodle assignment submission containers (`.modtype_assign`, `.modtype_turnitintooltwo`) and links explicitly titled as submission dropboxes (`Submission Link`, `Upload Here`, `Drop Box`).
-- **Strictly Preserves** assignment specification documents, question papers, dataset archives, and marking rubrics (`Assignment Specification`, `Marking Scheme`, `Rubric`, `Guideline`, `Template`).
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/dulithdivisekara/sliit-courseweb-cleaner/main/assets/wiki/hide-submissions-dark.png" width="820" alt="Hide Submissions Mode Active in Dark Theme" style="border-radius: 8px; margin: 12px 0;" />
+  <img src="https://raw.githubusercontent.com/dulithdivisekara/sliit-courseweb-cleaner/main/assets/wiki/hide-submissions-dark.png" width="760" alt="Hide Submissions Mode in Dark Theme" style="border-radius: 8px; margin: 8px 0;" />
 </p>
-
-### 4. Instant 1-Click Toolbar Pause & Resume
-
-Need to temporarily view an unfiltered Moodle page without modifying your saved campus or batch preferences? Click the **SLIIT Courseweb Cleaner** icon in your browser toolbar once to pause filtering across all open Courseweb tabs, and click it again to resume immediately.
 
 ---
 
-## Advanced Settings & Custom Overrides
+## Advanced Settings
 
-Expand the **Advanced Settings** accordion inside the Slide-In Side Panel Drawer to configure fine-grained keyword overrides:
+Expand **Advanced Settings** in the drawer to set custom rules or reset your profile:
 
-| Setting | Format | Evaluation Priority | Example Usage |
-| :--- | :--- | :--- | :--- |
-| **Whitelist (Always Show)** | Comma-separated keywords (case-insensitive) | Evaluated **before** campus/batch heuristics. Any item containing a whitelist keyword is unconditionally kept visible. | `Prorata, Repeat, Mid Exam, Group 04` |
-| **Blacklist (Always Hide)** | Comma-separated keywords (case-insensitive) | Evaluated immediately after Whitelist. Any item containing a blacklist keyword is unconditionally suppressed. | `Supplementary, Old Syllabus, 2025 Intake` |
-| **Reset Button** | 1-click action with confirmation | Clears stored profile settings, resets custom keywords, and restores the extension to its unconfigured initial state. | Switching faculties or resetting test profiles |
+- **Whitelist (Always Show):** Comma-separated keywords that are never hidden (e.g. `Prorata, Repeat, Mid Exam`).
+- **Blacklist (Always Hide):** Comma-separated keywords that are always hidden (e.g. `Supplementary, Old Syllabus`).
+- **Reset:** Click once to arm **`Confirm?`**, then click again to clear stored settings.

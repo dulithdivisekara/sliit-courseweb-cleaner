@@ -381,9 +381,11 @@ SLIIT Courseweb Cleaner thrives on contributions from students and alumni across
 
 ---
 
-## Ecosystem
+## Contributors & Ecosystem
 
-- **[SLIIT Courseweb MCP Server](https://github.com/kesaruhasun/mcp-sliit-courseweb):** Model Context Protocol (MCP) server for SLIIT Courseweb by [@kesaruhasun](https://github.com/kesaruhasun), enabling LLMs and agentic workflows to interact directly with Courseweb notices and course structures.
+- **[@dulithdivisekara](https://github.com/dulithdivisekara)** (Maintainer): Core heuristic engine, Dark Theme preloader, and browser distribution.
+- **[@kesaruhasun](https://github.com/kesaruhasun)** (Contributor): UI/UX improvements, Cloud Sync & custom keywords foundation, and the **[SLIIT Courseweb MCP Server](https://github.com/kesaruhasun/mcp-sliit-courseweb)** for AI assistants.
+- **[@kavinduUdhara](https://github.com/kavinduUdhara)** (Contributor): Side panel UI and Dark Theme contrast enhancements.
 
 ---
 
